@@ -61,17 +61,19 @@
     private static init(): void;
     public static toggleMute(): boolean;
     public static isMuted(): boolean;
-    public static playStep(): void;      // Ruído curtinho 60ms (tom baixo 120Hz descendo)
-    public static playWallHit(): void;   // Clique seco 40ms (onda triangular 90Hz)
-    public static playKeyPickup(): void; // Dois tons arpejados rápidos (523Hz -> 659Hz)
-    public static playDoorOpen(): void;  // Swoosh harmônico (300Hz subindo para 700Hz)
-    public static playVictory(): void;   // Fanfarra curta de 3 notas (523Hz, 659Hz, 784Hz)
-    public static playButton(): void;    // Pop agudo suave (440Hz, 50ms)
+    public static playStep(): void;         // Ruído curtinho 60ms (tom baixo 120Hz descendo)
+    public static playWallHit(): void;      // Clique seco 40ms (onda triangular 90Hz)
+    public static playKeyPickup(): void;    // Dois tons arpejados rápidos (523Hz -> 659Hz)
+    public static playDoorOpen(): void;     // Swoosh harmônico (300Hz subindo para 700Hz)
+    public static playWingReady(): void;    // Toque etéreo brilhante (880Hz -> 1046Hz)
+    public static playWingJump(): void;     // Swoosh celestial de salto (400Hz -> 1200Hz)
+    public static playVictory(): void;      // Fanfarra curta de 3 notas (523Hz, 659Hz, 784Hz)
+    public static playButton(): void;       // Pop agudo suave (440Hz, 50ms)
   }
   ```
 - **Critério de Aceite:**
   - Chamar `SoundManager.init()` no primeiro clique do usuário para destravar a política de autoplay do browser.
-  - Integrar os sons em `GameScene.ts` (passos ao andar, vitória ao atingir saída) e botões do menu.
+  - Integrar os sons em `GameScene.ts` (passos ao andar, colisão em parede, vitória ao atingir saída) e botões do menu.
 
 ---
 
@@ -135,18 +137,32 @@
   - *Fases 1 a 10 do Mundo 2:* 1 Chave Vermelha 🔴 e 1 Porta Vermelha trancando o acesso à saída ou a um ponto obrigatório.
   - *Fases 11 a 20 do Mundo 2:* 2 Chaves (Vermelha 🔴 + Azul 🔵) e 2 Portas trancadas.
   - *Fases 21 a 30 do Mundo 2:* 3 Chaves (Vermelha 🔴 + Azul 🔵 + Amarela 🟡) e 1 Asas de Pégaso 🪽 em beco estratégico.
-- **Mecânica das Asas de Pégaso 🪽:**
-  - Coletada ao andar sobre a célula do item.
-  - Mostra ícone `[🪽 Salto Pronto]` na barra de HUD ou mochila.
-  - Quando o jogador tenta andar em direção a uma parede e tem uma Asa no inventário:
-    - O salto é ativado: o jogador atravessa a parede para a célula imediatamente atrás dela.
-    - A Asa é consumida com efeito de partículas e som de salto.
-    - Se a fase for concluída sem usar a Asa, ela concede **+200 Coins bônus** no modal de vitória!
+
+- **Mecânica das Asas de Pégaso 🪽 (Ativação Explícita e Segura):**
+  - **Coleta:** O jogador passa por cima da célula do item. Ele é guardado no inventário (`inventory.wings = 1`).
+  - **Zero ativação passiva:** Tocar ou trombar em paredes continua com comportamento normal (bloqueio).
+  - **Entrando em Modo Salto (Stance):**
+    - Pressionar tecla **`SPACE`**, **`E`** ou clicar no botão **`[🪽 Usar Asa]`** no HUD.
+    - O jogador entra no estado `isLeapModeActive = true`.
+    - Feedback visual: a esfera do jogador ganha um anel/brilho dourado pulsante e aparece na tela um aviso: *"Escolha uma direção para saltar a parede (ou ESC / Espaço para cancelar)"*.
+    - Sons: Toca `SoundManager.playWingReady()`.
+  - **Confirmação do Salto:**
+    - Ao apertar a tecla de direção (Setas ou WASD) enquanto em `isLeapModeActive`:
+      - Se a direção aponta para fora do labirinto (borda externa), o salto é cancelado com aviso sonoro de bloqueio.
+      - Se a direção aponta para uma célula válida adjacente através de uma parede:
+        - O jogador salta através da parede diretamente para a célula vizinha.
+        - As Asas são consumidas (`inventory.wings = 0`, `isLeapModeActive = false`).
+        - Toca efeito sonoro `SoundManager.playWingJump()` e cria partículas celestiais na trajetória.
+  - **Cancelamento:**
+    - Pressionar `ESC`, `SPACE` novamente ou clicar em Cancelar desativa o modo salto sem gastar o item.
+  - **Recompensa por Preservação:**
+    - Se o jogador terminar a fase mantendo a Asa no inventário (sem usar), ganha **+200 Coins bônus** no modal de vitória (*"Bônus Asa Poupada: +200 Coins!"*).
+
 - **Solucionador BFS com Chaves:**
   - O BFS de rota ótima deve explorar o estado: `(x, y, bitmask_keys)`.
-  - Apenas transiciona por portas se `(keys & (1 << doorIndex)) !== 0`.
+  - Apenas transiciona por portas se a chave correspondente já foi obtida no bitmask.
 - **LevelSelectScene:**
-  - Habilitar a aba do Mundo 2 se o jogador tiver completado ao menos a fase 15 do Mundo 1 ou se o Mundo 2 estiver liberado no save (`unlockedWorlds: number[]`).
+  - Habilitar a aba do Mundo 2 se o jogador tiver completado ao menos a fase 15 do Mundo 1 ou se o Mundo 2 estiver liberado no save.
 
 ---
 
@@ -168,7 +184,7 @@
 2. **Passo 2 (Loja & Cores):** Atualizar `src/save.ts` com as skins, criar `src/scenes/ShopScene.ts` e renderizar a cor do jogador escolhida no `GameScene.ts`.
 3. **Passo 3 (Mundo 2 - Engine de Chaves & BFS):** Adicionar geração de chaves/portas em `src/maze.ts`, testar com Vitest em `src/maze.test.ts`.
 4. **Passo 4 (Mundo 2 - Gameplay & Inventário):** Renderizar chaves, portas e bolsa no HUD de `GameScene.ts`, habilitar aba do Mundo 2 em `LevelSelectScene.ts`.
-5. **Passo 5 (Asas de Pégaso):** Adicionar a lógica de salto de muro e bônus de moedas na conclusão.
+5. **Passo 5 (Asas de Pégaso - Modo Salto Manual):** Implementar ativação manual com Espaço/E, anel de mira e cancelamento com ESC.
 6. **Passo 6 (Modo Contínuo):** Implementar `ContinuousScene.ts` e liberar botão no `MenuScene.ts`.
 
 ---
@@ -179,3 +195,4 @@
 - Paredes finas universais, BFS ótimo dinâmico, HUD calibrado e 30 fases no Mundo 1 com 4 faixas de dificuldade progressiva.
 - Criada a cena de Guia Ilustrado dos Mundos (`WorldGuideScene.ts`).
 - Estruturado roadmap para execução simplificada via modelos de raciocínio ágil (Gemini Flash Lite).
+- **Refinamento de Design (Asas de Pégaso):** Substituída a ativação passiva automática por ativação intencional/manual (Modo Salto com Space/E/HUD e cancelamento via ESC) prevenindo gasto acidental e valorizando o bônus de preservação (+200 Coins).
