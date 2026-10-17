@@ -154,49 +154,93 @@
 
 ---
 
-### 🔹 ETAPA 4.2: Economia & Loja de Cosméticos (Shop & Skins)
+### 🔹 ETAPA 4.2: Economia & Loja Mística (Shop, Cosméticos & Relíquias Balanceadas)
 - **Arquivo a Criar:** `src/scenes/ShopScene.ts`
 - **Adicionar em `src/main.ts`:** Importar `ShopScene` e registrar no array de scenes: `[MenuScene, WorldGuideScene, LevelSelectScene, ShopScene, GameScene]`.
-- **Modificações em `src/save.ts`:**
-  ```typescript
-  export interface SkinItem {
-    id: string;
-    name: string;
-    price: number;
-    color: number; // Hexadecimal para o circulo do jogador (ex: 0x38b2ac)
-    auraColor: number; // Hexadecimal para brilho/borda
-    desc: string;
-  }
 
-  export const AVAILABLE_SKINS: SkinItem[] = [
-    { id: 'cyan', name: 'Orbe Turquesa', price: 0, color: 0x38b2ac, auraColor: 0x2c7a7b, desc: 'A esfera inicial de pura energia vítrea.' },
-    { id: 'ruby', name: 'Orbe Carmesim', price: 500, color: 0xf56565, auraColor: 0xc53030, desc: 'Moldada no fogo vulcânico dos labirintos.' },
-    { id: 'gold', name: 'Sol Dourado', price: 1200, color: 0xf6e05e, auraColor: 0xd69e2e, desc: 'Brilha com o resplendor das lendas.' },
-    { id: 'amethyst', name: 'Cristal Noturno', price: 2500, color: 0x9f7aea, auraColor: 0x6b46c1, desc: 'Forjada em sombras cósmicas ancestrais.' },
-    { id: 'emerald', name: 'Esmeralda Arcana', price: 5000, color: 0x48bb78, auraColor: 0x276749, desc: 'O ápice da mestria nos labirintos.' },
-  ];
-  ```
-  - Em `PlayerSaveData`:
-    - `equippedSkin: string` (default `'cyan'`)
-    - `unlockedSkins: string[]` (default `['cyan']`)
-  - Em `SaveManager`:
-    - `static getEquippedSkin(): SkinItem`: Retorna o objeto `SkinItem` ativo.
-    - `static buySkin(skinId: string): boolean`: Valida se `coins >= price`, desconta as moedas, adiciona a `unlockedSkins`, salva e retorna `true`.
-    - `static equipSkin(skinId: string): boolean`: Valida se possui a skin em `unlockedSkins`, atualiza `equippedSkin`, salva e retorna `true`.
-- **Interface da Loja (`ShopScene.ts`):**
-  - Fundo escuro similar ao menu com grid de 5 cards.
-  - No canto superior direito: Saldo de moedas `🪙 X Coins`.
-  - Canto superior esquerdo: Botão `⬅ Voltar` para `MenuScene`.
-  - Cada card exibe:
-    - Prévia visual da esfera com círculo e anel de brilho.
-    - Nome e descrição curta.
-    - Botão de Ação dinâmico:
-      - Se `equippedSkin === id`: botão verde desabilitado `✔ Equipado`.
-      - Se `unlockedSkins.includes(id)`: botão azul `Equipar`.
-      - Senão: botão amarelo `Comprar (X 🪙)` (com validação se saldo é suficiente).
-- **Integração no `GameScene.ts`:**
-  - Ler cor ativa: `const currentSkin = SaveManager.getEquippedSkin();`
-  - Instanciar jogador com `currentSkin.color`.
+#### 1. Sistema Anti-Exploit / Balanceamento Rigoroso de Itens:
+Para preservar o desafio dos labirintos sem permitir que jogadores comprem dezenas de itens para vencer fases facilmente:
+1. **Loadout Máximo de 1 Relíquia por Fase:**
+   - O jogador só pode equipar **1 único item consumível ativo** por tentativa (ex: ou leva 1 Bússola, ou leva 1 Carga de Asa).
+2. **Limite de 1 Uso por Partida:**
+   - Mesmo que o jogador tenha comprado 10 Bússolas no estoque da loja, o jogo permite no máximo **1 ativação da relíquia por fase**.
+3. **Regra de Ouro das 3 Estrelas (Star Integrity):**
+   - Usar relíquia que quebra muros comprada na loja limita a pontuação máxima daquela partida a **2 estrelas** (⭐️⭐️). O selo de **3 estrelas (⭐️⭐️⭐️)** continua exigindo vitória limpa de puro raciocínio.
+   - Itens nativos achados no chão do labirinto (coletados durante a fase) mantêm a regra original: não bloqueiam estrelas e, se poupados, rendem **+200 Coins bônus** ao final.
+
+#### 2. Categorias de Itens na Loja:
+
+##### A. Esferas & Auras Visuais (Cosméticos - Sem impacto no gameplay)
+```typescript
+export interface SkinItem {
+  id: string;
+  name: string;
+  price: number;
+  color: number;       // Hex da esfera do jogador (ex: 0x38b2ac)
+  auraColor: number;   // Hex da borda/brilho
+  desc: string;
+}
+
+export const AVAILABLE_SKINS: SkinItem[] = [
+  { id: 'cyan', name: 'Orbe Turquesa', price: 0, color: 0x38b2ac, auraColor: 0x2c7a7b, desc: 'A esfera inicial de pura energia vítrea.' },
+  { id: 'ruby', name: 'Orbe Carmesim', price: 500, color: 0xf56565, auraColor: 0xc53030, desc: 'Moldada no fogo vulcânico dos labirintos.' },
+  { id: 'gold', name: 'Sol Dourado', price: 1200, color: 0xf6e05e, auraColor: 0xd69e2e, desc: 'Brilha com o resplendor das lendas.' },
+  { id: 'amethyst', name: 'Cristal Noturno', price: 2500, color: 0x9f7aea, auraColor: 0x6b46c1, desc: 'Forjada em sombras cósmicas ancestrais.' },
+  { id: 'emerald', name: 'Esmeralda Arcana', price: 5000, color: 0x48bb78, auraColor: 0x276749, desc: 'O ápice da mestria nos labirintos.' },
+];
+```
+
+##### B. Temas Visuais do Labirinto (Paletas de Paredes)
+```typescript
+export interface MazeThemeItem {
+  id: string;
+  name: string;
+  price: number;
+  floorColor: number;
+  wallColor: number;
+  exitColor: number;
+  desc: string;
+}
+
+export const AVAILABLE_THEMES: MazeThemeItem[] = [
+  { id: 'classic', name: 'Ardósia Noturna', price: 0, floorColor: 0x13171f, wallColor: 0x4a5568, exitColor: 0x48bb78, desc: 'O tema escuro padrão do jogo.' },
+  { id: 'matrix', name: 'Cyber Neon', price: 800, floorColor: 0x051408, wallColor: 0x10b981, exitColor: 0x34d399, desc: 'Paredes neon vibrantes no abismo.' },
+  { id: 'blueprint', name: 'Planta Real', price: 1500, floorColor: 0x0f2744, wallColor: 0x93c5fd, exitColor: 0x60a5fa, desc: 'Estilo clássico de mapa arquitetônico.' },
+];
+```
+
+##### C. Relíquias Consumíveis Estratégicas (Uso Único Controlado)
+```typescript
+export interface RelicItem {
+  id: string;
+  name: string;
+  price: number;
+  maxStock: number;   // Limite máximo no inventário (ex: 3)
+  desc: string;
+  effect: 'compass' | 'extra_wing' | 'time_freeze';
+}
+
+export const AVAILABLE_RELICS: RelicItem[] = [
+  { id: 'compass', name: 'Bússola de Dédalo', price: 250, maxStock: 3, desc: 'Revela momentaneamente os próximos 6 passos da rota ideal.', effect: 'compass' },
+  { id: 'extra_wing', name: 'Pena de Pégaso', price: 400, maxStock: 2, desc: 'Concede 1 salto de muro. Trava a fase em 2 estrelas.', effect: 'extra_wing' },
+  { id: 'hourglass', name: 'Ampulheta Arcana', price: 300, maxStock: 3, desc: 'No Modo Contínuo, congela o cronômetro por 10 segundos.', effect: 'time_freeze' },
+];
+```
+
+#### 3. Estrutura de Save em `src/save.ts`:
+```typescript
+export interface PlayerSaveData {
+  coins: number;
+  levels: Record<string, LevelScore>;
+  highestUnlockedLevel: number;
+  equippedSkin: string;             // default: 'cyan'
+  unlockedSkins: string[];          // default: ['cyan']
+  equippedTheme: string;            // default: 'classic'
+  unlockedThemes: string[];         // default: ['classic']
+  inventory: Record<string, number>;// { 'compass': 0, 'extra_wing': 0, 'hourglass': 0 }
+  equippedRelic: string | null;     // default: null (apenas 1 item ativo)
+}
+```
 
 ---
 
@@ -249,7 +293,7 @@
   - Quantidade de chaves baseada no nível:
     - Fases 1 a 10: 1 chave vermelha (`id: 0`).
     - Fases 11 a 20: 2 chaves (vermelha `0` e azul `1`).
-    - Fases 21 a 30: 3 chaves (vermelha `0`, azul `1`, amarela `2`) + 1 Asas de Pégaso.
+    - Fases 21 a 30: 3 chaves (vermelha `0`, azul `1`, amarela `2`) + 1 Asas de Pégaso nativa.
   - Seleção de posições:
     - Portas são inseridas em paredes estratégicas ao longo do caminho até a saída.
     - Chaves são posicionadas em becos sem saída (*dead ends*) afastados da entrada.
@@ -259,7 +303,7 @@
   - Ao tentar atravessar uma porta trancada `door`: só é permitido se `(keysMask & (1 << door.id)) !== 0`.
   - Tabela de visitados: `visited[y][x][keysMask]`.
 - **Mecânica das Asas de Pégaso 🪽 (Ativação Explícita e Segura):**
-  - **Coleta:** O jogador passa por cima da célula do item. Ele é guardado no inventário (`inventory.wings = 1`).
+  - **Coleta:** O jogador passa por cima da célula do item. Ele é guardado no inventário da fase (`phaseWings = 1`).
   - **Zero ativação passiva:** Tocar ou trombar em paredes continua com comportamento normal (bloqueio).
   - **Entrando em Modo Salto (Stance):**
     - Pressionar tecla **`SPACE`**, **`E`** ou clicar no botão **`[🪽 Usar Asa]`** no HUD.
@@ -268,13 +312,13 @@
     - Sons: Toca `SoundManager.playWingReady()`.
   - **Confirmação do Salto:**
     - Ao apertar a tecla de direção (Setas ou WASD) enquanto em `isLeapModeActive`:
-      - Se a direção aponta para fora do labirinto (borda externa), o salto é cancelado com aviso sonoro de bloqueio (`playWallHit()`).
+      - Se a direção aponta para fora do labirinto (borda externa), o salto é cancelado com som de aviso (`playWallHit()`).
       - Se a direção aponta para uma célula válida adjacente através de uma parede:
         - O jogador salta através da parede diretamente para a célula vizinha.
-        - As Asas são consumidas (`inventory.wings = 0`, `isLeapModeActive = false`).
+        - A Asa é consumida (`isLeapModeActive = false`).
         - Toca som `SoundManager.playWingJump()` e cria rastro de partículas.
   - **Cancelamento:** Pressionar `ESC`, `SPACE` novamente ou clicar em Cancelar desativa o modo salto sem gastar o item.
-  - **Recompensa por Preservação:** Se terminar a fase com a Asa no inventário, concede **+200 Coins bônus** no modal de vitória.
+  - **Recompensa por Preservação:** Se terminar a fase com a Asa no inventário (sem usar), concede **+200 Coins bônus** no modal de vitória.
 - **LevelSelectScene:**
   - Desbloquear a aba do Mundo 2 se o jogador concluiu ao menos 15 fases do Mundo 1 (`SaveManager.getLevelScore(1, 15).completed === true`).
 
@@ -303,7 +347,7 @@
 ## 🛣️ 5. Ordem Recomendada de Implementação (Micropassos)
 
 1. **Passo 1 (Áudio Engine):** Criar `src/audio.ts` e ligar os sons de passos, cliques e vitória no jogo.
-2. **Passo 2 (Loja & Cores):** Atualizar `src/save.ts` com as skins, criar `src/scenes/ShopScene.ts` e renderizar a cor do jogador escolhida no `GameScene.ts`.
+2. **Passo 2 (Loja & Cores):** Atualizar `src/save.ts` com skins, temas e relíquias, criar `src/scenes/ShopScene.ts` e renderizar tema/cor no `GameScene.ts`.
 3. **Passo 3 (Mundo 2 - Engine de Chaves & BFS):** Adicionar geração de chaves/portas em `src/maze.ts`, testar com Vitest em `src/maze.test.ts`.
 4. **Passo 4 (Mundo 2 - Gameplay & Inventário):** Renderizar chaves, portas e bolsa no HUD de `GameScene.ts`, habilitar aba do Mundo 2 em `LevelSelectScene.ts`.
 5. **Passo 5 (Asas de Pégaso - Modo Salto Manual):** Implementar ativação manual com Espaço/E, anel de mira e cancelamento com ESC.
@@ -318,4 +362,4 @@
 - Criada a cena de Guia Ilustrado dos Mundos (`WorldGuideScene.ts`).
 - Estruturado roadmap para execução simplificada via modelos de raciocínio ágil (Gemini Flash Lite).
 - **Refinamento de Design (Asas de Pégaso):** Substituída a ativação passiva automática por ativação intencional/manual (Modo Salto com Space/E/HUD e cancelamento via ESC) prevenindo gasto acidental e valorizando o bônus de preservação (+200 Coins).
-- **Fechamento de Blueprint para Flash Lite:** Adicionadas receitas prontas de Web Audio com fallback, tabela de skins e bitmask BFS para Mundo 2.
+- **Refinamento de Design da Loja (Anti-Exploit & Variedade):** Adicionados temas de parede e relíquias consumíveis (bússola, asa extra, ampulheta) com regra de loadout rígido (máx 1 relíquia por fase, 1 uso por partida) e bloqueio de 3 estrelas ao usar bypass comprado.
