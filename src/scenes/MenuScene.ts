@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { SaveManager } from '../save';
 
 export class MenuScene extends Phaser.Scene {
+  private isAudioMuted: boolean = false;
+  private audioBtnText!: Phaser.GameObjects.Text;
+
   constructor() {
     super('MenuScene');
   }
@@ -25,7 +28,28 @@ export class MenuScene extends Phaser.Scene {
       decor.strokeLineShape(new Phaser.Geom.Line(0, j, screenWidth, j));
     }
 
-    // Top Bar com Maze Coins
+    // Top Bar - Botão Áudio Mute/Unmute
+    const audioBtn = this.add
+      .rectangle(75, 35, 110, 36, 0x1e293b, 0.9)
+      .setInteractive({ useHandCursor: true });
+    audioBtn.setStrokeStyle(1, 0x475569);
+
+    this.audioBtnText = this.add
+      .text(75, 35, '🔊 Áudio: ON', {
+        fontSize: '13px',
+        color: '#94a3b8',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    audioBtn.on('pointerdown', () => {
+      this.isAudioMuted = !this.isAudioMuted;
+      this.audioBtnText.setText(this.isAudioMuted ? '🔇 Áudio: OFF' : '🔊 Áudio: ON');
+      this.audioBtnText.setColor(this.isAudioMuted ? '#f87171' : '#94a3b8');
+    });
+
+    // Top Bar - Maze Coins
     const coins = SaveManager.getCoins();
     const coinBg = this.add.rectangle(screenWidth - 110, 35, 160, 36, 0x1e293b, 0.9);
     coinBg.setStrokeStyle(1, 0xd97706);
@@ -82,7 +106,7 @@ export class MenuScene extends Phaser.Scene {
       }
     );
 
-    // 2. Botão Guia Ilustrado dos Mundos (Novo!)
+    // 2. Botão Guia Ilustrado dos Mundos
     this.createMenuButton(
       screenWidth / 2,
       startY + spacing,
@@ -102,23 +126,27 @@ export class MenuScene extends Phaser.Scene {
       0x334155,
       0x475569,
       () => {
-        this.showToast('O Modo Túnel Infinito chegará nas próximas atualizações!');
+        this.showToast('O Modo Túnel Infinito chegará nas próximas etapas!');
       }
     );
 
-    // 4. Botão Loja de Skins
+    // 4. Botão Loja de Skins & Relíquias
     this.createMenuButton(
       screenWidth / 2,
       startY + spacing * 3,
-      '🛍️ Loja de Skins & Relíquias (Em Breve)',
-      0x334155,
-      0x475569,
+      '🛍️ Loja de Skins & Relíquias',
+      0x059669,
+      0x10b981,
       () => {
-        this.showToast('A Loja mística abrirá em breve para você gastar suas Maze Coins!');
+        if (this.scene.get('ShopScene')) {
+          this.scene.start('ShopScene');
+        } else {
+          this.showToast('A Loja Mística será conectada na Etapa 5.2!');
+        }
       }
     );
 
-    // 5. Botão Configurações (com opção de resetar progresso)
+    // 5. Botão Configurações (com áudio e reset)
     this.createMenuButton(
       screenWidth / 2,
       startY + spacing * 4,
@@ -126,18 +154,112 @@ export class MenuScene extends Phaser.Scene {
       0x1e293b,
       0x334155,
       () => {
-        this.showResetConfirmationModal(screenWidth, screenHeight);
+        this.showSettingsModal(screenWidth, screenHeight);
       }
     );
 
     // Rodapé de versão
     this.add
-      .text(screenWidth / 2, screenHeight - 16, 'v0.4.0 • Spec-Driven Development', {
+      .text(screenWidth / 2, screenHeight - 16, 'v0.4.5 • Spec-Driven Development', {
         fontSize: '12px',
         color: '#64748b',
         fontFamily: 'Segoe UI, sans-serif',
       })
       .setOrigin(0.5);
+  }
+
+  private showSettingsModal(screenWidth: number, screenHeight: number) {
+    const overlay = this.add.rectangle(
+      screenWidth / 2,
+      screenHeight / 2,
+      screenWidth,
+      screenHeight,
+      0x000000,
+      0.75
+    );
+
+    const boxWidth = 460;
+    const boxHeight = 290;
+    const modalBox = this.add.rectangle(
+      screenWidth / 2,
+      screenHeight / 2,
+      boxWidth,
+      boxHeight,
+      0x1a202c,
+      1
+    );
+    modalBox.setStrokeStyle(2, 0x4a5568);
+
+    const title = this.add
+      .text(screenWidth / 2, screenHeight / 2 - 100, '⚙️ Painel de Configurações', {
+        fontSize: '22px',
+        color: '#f8fafc',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    const desc = this.add
+      .text(
+        screenWidth / 2,
+        screenHeight / 2 - 35,
+        'Controle suas preferências e gerencie seus dados salvos.',
+        {
+          fontSize: '14px',
+          color: '#94a3b8',
+          fontFamily: 'Segoe UI, sans-serif',
+          align: 'center',
+        }
+      )
+      .setOrigin(0.5);
+
+    // Botão Limpar Tudo (Vermelho)
+    const resetBtn = this.add
+      .rectangle(screenWidth / 2, screenHeight / 2 + 20, 240, 38, 0x991b1b, 1)
+      .setInteractive({ useHandCursor: true });
+
+    const resetText = this.add
+      .text(screenWidth / 2, screenHeight / 2 + 20, '🗑️ Resetar Todo Progresso', {
+        fontSize: '14px',
+        color: '#ffffff',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    // Botão Fechar Modal
+    const closeBtn = this.add
+      .rectangle(screenWidth / 2, screenHeight / 2 + 85, 140, 36, 0x334155, 1)
+      .setInteractive({ useHandCursor: true });
+
+    const closeText = this.add
+      .text(screenWidth / 2, screenHeight / 2 + 85, 'Fechar', {
+        fontSize: '14px',
+        color: '#ffffff',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    const modal = this.add.container(0, 0, [
+      overlay,
+      modalBox,
+      title,
+      desc,
+      resetBtn,
+      resetText,
+      closeBtn,
+      closeText,
+    ]);
+
+    closeBtn.on('pointerdown', () => {
+      modal.destroy();
+    });
+
+    resetBtn.on('pointerdown', () => {
+      modal.destroy();
+      this.showResetConfirmationModal(screenWidth, screenHeight);
+    });
   }
 
   private showResetConfirmationModal(screenWidth: number, screenHeight: number) {
@@ -147,7 +269,7 @@ export class MenuScene extends Phaser.Scene {
       screenWidth,
       screenHeight,
       0x000000,
-      0.75
+      0.8
     );
 
     const boxWidth = 440;
@@ -186,7 +308,6 @@ export class MenuScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    // Botão Cancelar
     const cancelBtn = this.add
       .rectangle(screenWidth / 2 - 100, screenHeight / 2 + 65, 140, 40, 0x334155, 1)
       .setInteractive({ useHandCursor: true });
@@ -200,7 +321,6 @@ export class MenuScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    // Botão Confirmar Apagar
     const confirmBtn = this.add
       .rectangle(screenWidth / 2 + 100, screenHeight / 2 + 65, 140, 40, 0xc53030, 1)
       .setInteractive({ useHandCursor: true });
@@ -213,14 +333,6 @@ export class MenuScene extends Phaser.Scene {
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
-
-    confirmBtn.on('pointerover', () => {
-      confirmBtn.setFillStyle(0xe53e3e);
-    });
-
-    confirmBtn.on('pointerout', () => {
-      confirmBtn.setFillStyle(0xc53030);
-    });
 
     const modal = this.add.container(0, 0, [
       overlay,
