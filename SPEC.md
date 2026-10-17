@@ -1,17 +1,15 @@
 # 📜 Spec & Dev Log — A-Maze Game
 
-> Documento vivo de especificações, decisões de arquitetura e histórico de evolução do jogo seguindo o fluxo de **Spec-Driven Development** (desenvolvimento guiado por especificação e intenção do criador).
+> Documento vivo de especificações, decisões de arquitetura e histórico de evolução do jogo seguindo o fluxo de **Spec-Driven Development**.
 
 ---
 
 ## 🎯 1. Visão do Produto & Intenção ("The Vibe")
 
-- **Conceito:** Um jogo de labirinto via web, visualmente limpo, moderno e acessível diretamente pelo navegador (desktop e mobile).
-- **Sensação do Jogo:**
-  - Descoberta e raciocínio espacial.
-  - Labirintos procedurais únicos a cada partida (sempre uma experiência nova).
-  - Controle fluido e responsivo do personagem.
-  - Estrutura pronta para expansões graduais (fases, skins, névoa, cronômetro, multiplayer local).
+- **Conceito:** Jogo de labirinto via web, com paredes finas de alta densidade visual, focado em raciocínio de rotas e exploração progressiva.
+- **Dois Modos de Jogo no Menu:**
+  1. 🏰 **Modo Aventura (Campanha em Mundos):** 4 Mundos temáticos (15 fases cada, totalizando 60 fases), progressão salva no navegador e sistema dinâmico de 3 estrelas por mundo.
+  2. ♾️ **Modo Contínuo (Túnel Infinito):** Labirintos conectados lado a lado via rolagem suave de câmera, focado em tempo e maratona de labirintos.
 
 ---
 
@@ -19,52 +17,64 @@
 
 | Componente | Escolha Técnica | Motivo / Racional |
 | :--- | :--- | :--- |
-| **Framework de Jogo** | [Phaser 3](https://phaser.io/) | Ecossistema completo 2D web: suporte nativo a cenas (menu, fases, vitória), câmeras, áudio, partículas e física. |
-| **Linguagem** | [TypeScript](https://www.typescriptlang.org/) | Tipagem estática reduz bugs na lógica matricial do gerador de labirinto e colisões. |
-| **Bundler & Dev Server** | [Vite](https://vitejs.dev/) | Hot Module Reload ultrarrápido em desenvolvimento e build estático minificado (`dist/`) compatível com GitHub Pages/Vercel. |
-| **Automação** | `Makefile` | Facilidade de comandos (`make dev`, `make build`, `make install`) unificando o fluxo de trabalho. |
-| **Algoritmo de Labirinto** | Randomized DFS (Recursive Backtracker) | Gera labirintos "perfeitos" (grafo conexo com caminhos sem saída bem distribuídos e garantia matemática de haver um caminho entre início e fim). |
+| **Framework de Jogo** | [Phaser 3](https://phaser.io/) | Cenas para Menu/Fases/Vitória, câmeras contínuas para o modo túnel, efeitos visuais e tweening. |
+| **Estrutura de Paredes** | Células com Arestas Finas (`top`, `right`, `bottom`, `left`) | Maximiza o espaço da tela, visual moderno e permite portas/paredes móveis ativadas dinamicamente. |
+| **Algoritmo de Labirinto** | Randomized DFS / Kruskal / Prim | Geração procedural perfeita (sem ilhas inacessíveis e com becos estratégicos). |
+| **Algoritmo de Solução / Rota** | BFS (Busca em Largura) | Calcula instantaneamente a distância mínima ($D$) da largada até a saída (ou passando por chaves). |
+| **Persistência** | `localStorage` | Salva o desbloqueio de fases e a quantidade de estrelas obtidas em cada fase. |
 
 ---
 
-## 🗺️ 3. Roadmap & Status das Fases
+## 🗺️ 3. Design dos Mundos do Modo Aventura (60 Fases)
 
-### Fase 1: Fundação & Mecânica Básica 🟢 *(Concluído)*
-- [x] Configuração inicial do ambiente (Vite + TypeScript + Phaser 3 + Makefile + Git).
-- [x] Algoritmo gerador de labirinto procedural (`maze.ts`).
-- [x] Cena de jogo com renderização do labirinto (`GameScene.ts`).
-- [x] Jogador inicial (círculo ciano no canto inferior esquerdo).
-- [x] Saída com indicador visual pulsante no canto superior direito.
-- [x] Movimentação contínua e suave via setas do teclado e teclas WASD.
-- [x] Suíte de testes unitários com Vitest (`src/maze.test.ts`), verificando dimensões, limites e garantindo matematicamente que 100% dos labirintos gerados têm caminho para a saída.
-- [x] Barra de HUD superior:
-  - ⏱️ Cronômetro em tempo real (`MM:SS`).
-  - 👣 Contador de passos dados.
-  - 🔄 Botão "Novo Labirinto" interativo com hover effects.
-- [x] Modal de Vitória com resumo estatístico completo (tempo total + passos) e botão "Jogar Novamente".
+### 🌍 Mundo 1: O Raciocínio Puro (Fases 1 a 15)
+- **Mecânica:** Labirinto 100% visível, paredes finas.
+- **Foco:** Encontrar mentalmente a rota ótima antes de sair andando.
+- **Critério de Estrelas (Passos):**
+  - ⭐️⭐️⭐️: $\le 1.10 \times D$ (labirintos pequenos) ou $\le 1.05 \times D$ (labirintos grandes)
+  - ⭐️⭐️: $\le 1.40 \times D$
+  - ⭐️: Completar a fase
 
-### Fase 2: Experiência & Menus (Próxima) 🟡 *(Em Planejamento)*
-- [ ] Cena de Menu Inicial (`MenuScene.ts`) com título e botão "Iniciar Jogo".
-- [ ] Transição fluida entre Menu -> Jogo.
-- [ ] Botão no HUD para voltar ao Menu Inicial.
+### 🗝️ Mundo 2: As Chaves Perdidas (Fases 16 a 30)
+- **Mecânica:** 1 a 3 chaves espalhadas em becos sem saída. Portões trancados guardando a saída ou atalhos.
+- **Foco:** Rota de coleta eficiente.
+- **Critério de Estrelas:** Baseado na distância ótima total (Largada ➔ Chave 1 ➔ Chave 2 ➔ Saída).
 
-### Fase 3: Personalização & Mecânicas Adicionais ⚪ *(Backlog)*
-- [ ] Seleção de personagens/skins (cores, ícones ou sprites animados).
-- [ ] Sistema de dificuldades (tamanhos de grade: Fácil 15x15, Médio 21x25, Difícil 31x35).
-- [ ] Recordes locais (LocalStorage com melhor tempo/menor quantidade de passos).
-- [ ] Efeito de Névoa de Guerra (*Fog of War* / iluminação ao redor do jogador).
-- [ ] Suporte a controles touch / botões virtuais na tela para celular.
+### 🕯️ Mundo 3: As Catacumbas Escuras (Fases 31 a 45)
+- **Mecânica:** **Névoa de Guerra (Fog of War)** + Barra de Combustível da Tocha. Frascos de óleo espalhados no mapa para reabastecer a tocha. Se o combustível zerar, o personagem adormece/apaga.
+- **Calibragem do Combustível:** Calculado algoritmicamente como $D_{total} \times 1.8$ a $2.2$ para garantir exploração justa sem margem excessiva.
+- **Critério de Estrelas:**
+  - ⭐️⭐️⭐️: Chegar à saída com $\ge 50\%$ de tocha restante.
+  - ⭐️⭐️: Chegar à saída com $20\%$ a $49\%$ de tocha restante.
+  - ⭐️: Chegar nos últimos segundos.
+
+### ⚙️ Mundo 4: O Labirinto Vivo (Fases 46 a 60)
+- **Mecânica:** Botões de pressão no chão que abrem/fecham paredes móveis pelo mapa + Gemas secretas opcionais.
+- **Critério de Estrelas:** Coletar a gema secreta da fase + alcançar a saída.
 
 ---
 
-## 📝 4. Log de Sessões & Decisões (Changelog do Processo)
+## 🛣️ 4. Roadmap de Execução Passo a Passo
 
-### [2026-10-17] - Sessão 01: Pontapé Inicial & Prototipagem
-- **Definição de escopo e nome:** Escolhido o nome `amazegame` para o repositório.
-- **Estrutura de dependências:** Adotado o modelo isolado em `node_modules/` com auxílio do `Makefile` para facilitar comandos comuns.
-- **Implementação do Labirinto:** Criada lógica em `src/maze.ts` utilizando pilhas iterativas para evitar estouro de pilha em grades grandes. Ponto de largada definido no canto inferior esquerdo e saída no topo direito.
-- **Controles e Animação:** Implementada movimentação com tweens suaves para evitar pulos bruscos entre blocos e colisão estrita contra paredes.
-- **Versionamento:** Git inicializado com `.gitignore` completo cobrindo Node, editores e sistemas operacionais.
-- **Testes Automatizados:** Adicionado Vitest e `make test`. Teste de solucionabilidade via BFS garantindo que 50 labirintos gerados em lote sempre possuam caminho viável da entrada à saída.
-- **Exposição na Rede Local:** Adicionada flag `--host` no Vite para permitir testes em celulares e outros dispositivos da rede local (`192.168.101.7:5173`).
-- **HUD & Cronômetro:** Implementada barra superior com cronômetro contínuo, contador de passos a cada movimento válido, botão interativo para reiniciar a qualquer momento e modal de vitória com tela escurecida e estatísticas finais.
+- [x] **Fase 1: Fundação** (Vite + Phaser + DFS + HUD com Cronômetro e Passos + Pop-up inicial + Vitest com 100% solvability).
+- [ ] **Fase 2: Motor de Paredes Finas & Cálculo de Rota Ótima (BFS)**
+  - Migrar gerador para células com arestas finas (`Cell` com paredes `N, S, E, W`).
+  - Integrar cálculo em tempo real do $D$ ótimo no HUD com a lógica de 3 estrelas.
+- [ ] **Fase 3: Menu Principal & Seletor de Fases**
+  - Tela inicial com os 2 Modos: 🏰 Aventura e ♾️ Túnel Infinito.
+  - Grid de seleção de fases com exibição das estrelas conquistadas (`localStorage`).
+- [ ] **Fase 4: Mecânicas de Chaves e Portas (Mundo 2)**.
+- [ ] **Fase 5: Névoa de Guerra & Sistema de Combustível de Tocha (Mundo 3)**.
+- [ ] **Fase 6: Paredes Móveis e Botões (Mundo 4)**.
+- [ ] **Fase 7: Modo Contínuo (Túnel Infinito com Câmera Pan)**.
+
+---
+
+## 📝 5. Log de Sessões & Decisões (Changelog)
+
+### [2026-10-17] - Sessão 01: Fundação, HUD e Planejamento Macro
+- Configuração do projeto isolado com `Makefile`, Vitest e Vite `--host` para rede local.
+- Adicionado HUD com tempo, passos e pop-up inicial com trocadilho ("Pronto para se perder?").
+- **Decisão Arquitetural:** Adoção de paredes finas universais para todos os modos.
+- **Definição de Modos:** 2 modos principais (Aventura com 4 mundos x 15 fases e Modo Contínuo/Infinito).
+- **Design de Estrelas:** Proporção dinâmica nos Mundos 1 e 2 ($1.05\times$ a $1.10\times$ para 3 estrelas) e combustível de tocha balanceado proceduralmente no Mundo 3.
