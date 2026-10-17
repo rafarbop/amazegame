@@ -38,6 +38,26 @@ export class LevelSelectScene extends Phaser.Scene {
       this.scene.start('MenuScene');
     });
 
+    // Botão Loja
+    const shopBtn = this.add
+      .rectangle(180, 35, 100, 36, 0xd97706, 1)
+      .setInteractive({ useHandCursor: true });
+    shopBtn.setStrokeStyle(1, 0xfbbf24);
+
+    this.add
+      .text(180, 35, '🛍️ Loja', {
+        fontSize: '14px',
+        color: '#ffffff',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    shopBtn.on('pointerdown', () => {
+      SoundManager.playButton();
+      this.scene.start('ShopScene');
+    });
+
     // Maze Coins no topo
     const coins = SaveManager.getCoins();
     const coinBg = this.add.rectangle(screenWidth - 100, 35, 140, 36, 0x1e293b, 0.9);
