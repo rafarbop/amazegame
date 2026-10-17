@@ -88,11 +88,11 @@ export class GameScene extends Phaser.Scene {
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
     if (theme.id === 'marble') {
-      // Fundo cerâmico marfim/porcelanato suave
-      floorGraphics.fillStyle(0xfaf8f5, 1);
+      // Fundo cerâmico com tom adequado e rejunte de alto contraste
+      floorGraphics.fillStyle(0xe2e8f0, 1);
       floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
-      // Desenha grade 2x2 de cerâmicas por célula com rejunte cinza claro elegante
+      // Desenha grade 2x2 de cerâmicas por célula com rejunte bem visível
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const x = offsetX + c * this.cellSize;
@@ -103,12 +103,12 @@ export class GameScene extends Phaser.Scene {
             for (let sc = 0; sc < 2; sc++) {
               const sx = x + sc * subSize;
               const sy = y + sr * subSize;
-              floorGraphics.lineStyle(0.75, 0xd1d5db, 0.9);
+              floorGraphics.lineStyle(1.2, 0x94a3b8, 1);
               floorGraphics.strokeRect(sx, sy, subSize, subSize);
 
-              // Brilho sutil de cerâmica polida
-              floorGraphics.fillStyle(0xffffff, 0.35);
-              floorGraphics.fillRect(sx + 2, sy + 2, subSize * 0.3, subSize * 0.3);
+              // Brilho de cerâmica polida
+              floorGraphics.fillStyle(0xffffff, 0.4);
+              floorGraphics.fillRect(sx + 3, sy + 3, subSize * 0.35, subSize * 0.35);
             }
           }
         }
@@ -145,9 +145,9 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Linhas finas de argamassa entre os tijolos nas paredes (tema marble)
+    // Linhas de argamassa entre os tijolos nas paredes (tema marble) com alta visibilidade
     if (theme.id === 'marble') {
-      wallGraphics.lineStyle(1, 0xfecaca, 0.85);
+      wallGraphics.lineStyle(2, 0xfca5a5, 1);
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const cell = this.mazeData.cells[r][c];
