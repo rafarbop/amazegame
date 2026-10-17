@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { generateChallengingMaze, FineMazeData } from '../maze';
-import { SaveManager, AVAILABLE_SKINS } from '../save';
+import { SaveManager, AVAILABLE_SKINS, AVAILABLE_THEMES } from '../save';
 import { SoundManager } from '../audio';
 
 export class GameScene extends Phaser.Scene {
@@ -73,17 +73,23 @@ export class GameScene extends Phaser.Scene {
     this.data.set('offsetX', offsetX);
     this.data.set('offsetY', offsetY);
 
+    // Carrega dados salvos (Skin e Tema)
+    const saveData = SaveManager.load();
+    const skin = AVAILABLE_SKINS.find((s) => s.id === saveData.equippedSkin) || AVAILABLE_SKINS[0];
+    const theme = AVAILABLE_THEMES.find((t) => t.id === saveData.equippedTheme) || AVAILABLE_THEMES[0];
+    this.equippedSkinId = skin.id;
+
     // 1. Cria a barra de HUD no topo
     this.createHUD(screenWidth, hudHeight);
 
-    // 2. Renderiza o chão do labirinto
+    // 2. Renderiza o chão do labirinto usando o tema equipado
     const floorGraphics = this.add.graphics();
-    floorGraphics.fillStyle(0x13171f, 1);
+    floorGraphics.fillStyle(theme.floorColor, 1);
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
-    // 3. Renderiza as Paredes Finas
+    // 3. Renderiza as Paredes Finas usando o tema equipado
     const wallGraphics = this.add.graphics();
-    wallGraphics.lineStyle(this.wallThickness, 0x4a5568, 1);
+    wallGraphics.lineStyle(this.wallThickness, theme.wallColor, 1);
 
     for (let r = 0; r < this.mazeData.rows; r++) {
       for (let c = 0; c < this.mazeData.cols; c++) {
@@ -110,10 +116,10 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // 4. Marcador de Saída (canto superior direito)
+    // 4. Marcador de Saída usando a cor do tema equipado
     const endPixelX = offsetX + this.mazeData.endX * this.cellSize + this.cellSize / 2;
     const endPixelY = offsetY + this.mazeData.endY * this.cellSize + this.cellSize / 2;
-    const exitMarker = this.add.circle(endPixelX, endPixelY, this.cellSize * 0.35, 0x48bb78);
+    const exitMarker = this.add.circle(endPixelX, endPixelY, this.cellSize * 0.35, theme.exitColor);
     this.tweens.add({
       targets: exitMarker,
       scale: 1.25,
@@ -123,10 +129,6 @@ export class GameScene extends Phaser.Scene {
     });
 
     // 5. Personagem / Avatar Exclusivo com a Skin Equipada
-    const saveData = SaveManager.load();
-    const skin = AVAILABLE_SKINS.find((s) => s.id === saveData.equippedSkin) || AVAILABLE_SKINS[0];
-    this.equippedSkinId = skin.id;
-
     this.playerPos = { x: this.mazeData.startX, y: this.mazeData.startY };
     const playerPixelX = offsetX + this.playerPos.x * this.cellSize + this.cellSize / 2;
     const playerPixelY = offsetY + this.playerPos.y * this.cellSize + this.cellSize / 2;
