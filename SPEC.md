@@ -45,68 +45,170 @@
 ## 📋 4. Especificações Executáveis para Modelos Leves (Execution Blueprint)
 
 > **Instrução para modelos de execução (ex: Gemini Flash Lite):**
-> Siga rigorosamente cada bloco abaixo. Cada etapa possui interfaces de tipos exatas, algoritmos e arquivos a serem criados/alterados.
+> Siga rigorosamente cada bloco abaixo. Cada etapa possui interfaces de tipos exatas, receitas de código e critérios de teste.
 
 ---
 
 ### 🔹 ETAPA 4.1: Sistema de Áudio Sintetizado (Audio Engine Leve)
 - **Arquivo a Criar:** `src/audio.ts`
 - **Técnica:** Gerador procedural com `window.AudioContext` nativo (sem bibliotecas externas e sem arquivos de áudio pesados).
-- **Interface & Métodos Obrigatórios:**
+- **Receita de Implementação:**
   ```typescript
   export class SoundManager {
     private static ctx: AudioContext | null = null;
     private static enabled: boolean = true;
 
-    private static init(): void;
-    public static toggleMute(): boolean;
-    public static isMuted(): boolean;
-    public static playStep(): void;         // Ruído curtinho 60ms (tom baixo 120Hz descendo)
-    public static playWallHit(): void;      // Clique seco 40ms (onda triangular 90Hz)
-    public static playKeyPickup(): void;    // Dois tons arpejados rápidos (523Hz -> 659Hz)
-    public static playDoorOpen(): void;     // Swoosh harmônico (300Hz subindo para 700Hz)
-    public static playWingReady(): void;    // Toque etéreo brilhante (880Hz -> 1046Hz)
-    public static playWingJump(): void;     // Swoosh celestial de salto (400Hz -> 1200Hz)
-    public static playVictory(): void;      // Fanfarra curta de 3 notas (523Hz, 659Hz, 784Hz)
-    public static playButton(): void;       // Pop agudo suave (440Hz, 50ms)
+    public static init(): void {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    }
+
+    public static toggleMute(): boolean {
+      this.enabled = !this.enabled;
+      return this.enabled;
+    }
+
+    public static isMuted(): boolean {
+      return !this.enabled;
+    }
+
+    private static playTone(freq: number, type: OscillatorType, duration: number, gainVal: number = 0.15) {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+      gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    }
+
+    public static playStep(): void {
+      this.playTone(130, 'sine', 0.05, 0.08);
+    }
+
+    public static playWallHit(): void {
+      this.playTone(90, 'triangle', 0.06, 0.12);
+    }
+
+    public static playKeyPickup(): void {
+      this.playTone(523.25, 'triangle', 0.08, 0.15); // C5
+      setTimeout(() => this.playTone(659.25, 'sine', 0.12, 0.15), 70); // E5
+    }
+
+    public static playDoorOpen(): void {
+      this.playTone(330, 'triangle', 0.15, 0.18);
+      setTimeout(() => this.playTone(493.88, 'sine', 0.20, 0.15), 100);
+    }
+
+    public static playWingReady(): void {
+      this.playTone(880, 'sine', 0.15, 0.18);
+      setTimeout(() => this.playTone(1046.5, 'sine', 0.25, 0.18), 120);
+    }
+
+    public static playWingJump(): void {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(350, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1100, this.ctx.currentTime + 0.22);
+      gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.22);
+    }
+
+    public static playVictory(): void {
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+      notes.forEach((freq, idx) => {
+        setTimeout(() => this.playTone(freq, 'triangle', 0.2, 0.18), idx * 110);
+      });
+    }
+
+    public static playButton(): void {
+      this.playTone(440, 'sine', 0.04, 0.08);
+    }
   }
   ```
-- **Critério de Aceite:**
-  - Chamar `SoundManager.init()` no primeiro clique do usuário para destravar a política de autoplay do browser.
-  - Integrar os sons em `GameScene.ts` (passos ao andar, colisão em parede, vitória ao atingir saída) e botões do menu.
+- **Pontos de Ligação Obrigatórios:**
+  - `MenuScene.ts`: Botões chamam `SoundManager.playButton()`.
+  - `GameScene.ts`: Movimento válido chama `SoundManager.playStep()`; colisão de parede chama `SoundManager.playWallHit()`; vitória chama `SoundManager.playVictory()`.
 
 ---
 
 ### 🔹 ETAPA 4.2: Economia & Loja de Cosméticos (Shop & Skins)
 - **Arquivo a Criar:** `src/scenes/ShopScene.ts`
+- **Adicionar em `src/main.ts`:** Importar `ShopScene` e registrar no array de scenes: `[MenuScene, WorldGuideScene, LevelSelectScene, ShopScene, GameScene]`.
 - **Modificações em `src/save.ts`:**
-  - Adicionar campo `equippedSkin: string` (padrão `'cyan'`).
-  - Adicionar campo `unlockedSkins: string[]` (padrão `['cyan']`).
-  - Métodos em `SaveManager`:
-    - `buySkin(skinId: string, price: number): boolean`
-    - `equipSkin(skinId: string): void`
-    - `getEquippedSkin(): SkinData`
-- **Tabela de Skins Disponíveis:**
-  1. `cyan` (Esfera Turquesa): Preço 0 (Grátis / Inicial), cor hex `0x38b2ac`, rastro suave.
-  2. `ruby` (Orbe Carmesim): Preço 500 Coins, cor hex `0xf56565`, rastro avermelhado.
-  3. `gold` (Sol Dourado): Preço 1200 Coins, cor hex `0xf6e05e`, partículas amarelas.
-  4. `amethyst` (Cristal Noturno): Preço 2500 Coins, cor hex `0x9f7aea`, rastro violeta.
-  5. `emerald` (Esmeralda Arcana): Preço 5000 Coins, cor hex `0x48bb78`, rastro esmeralda.
-- **Tela `ShopScene`:**
-  - Botão Voltar para `MenuScene`.
-  - Exibição de moedas no topo direito.
-  - Grid de cards com prévia da esfera colorida, nome, custo ou botão "Equipado" / "Equipar" / "Comprar (X Coins)".
+  ```typescript
+  export interface SkinItem {
+    id: string;
+    name: string;
+    price: number;
+    color: number; // Hexadecimal para o circulo do jogador (ex: 0x38b2ac)
+    auraColor: number; // Hexadecimal para brilho/borda
+    desc: string;
+  }
+
+  export const AVAILABLE_SKINS: SkinItem[] = [
+    { id: 'cyan', name: 'Orbe Turquesa', price: 0, color: 0x38b2ac, auraColor: 0x2c7a7b, desc: 'A esfera inicial de pura energia vítrea.' },
+    { id: 'ruby', name: 'Orbe Carmesim', price: 500, color: 0xf56565, auraColor: 0xc53030, desc: 'Moldada no fogo vulcânico dos labirintos.' },
+    { id: 'gold', name: 'Sol Dourado', price: 1200, color: 0xf6e05e, auraColor: 0xd69e2e, desc: 'Brilha com o resplendor das lendas.' },
+    { id: 'amethyst', name: 'Cristal Noturno', price: 2500, color: 0x9f7aea, auraColor: 0x6b46c1, desc: 'Forjada em sombras cósmicas ancestrais.' },
+    { id: 'emerald', name: 'Esmeralda Arcana', price: 5000, color: 0x48bb78, auraColor: 0x276749, desc: 'O ápice da mestria nos labirintos.' },
+  ];
+  ```
+  - Em `PlayerSaveData`:
+    - `equippedSkin: string` (default `'cyan'`)
+    - `unlockedSkins: string[]` (default `['cyan']`)
+  - Em `SaveManager`:
+    - `static getEquippedSkin(): SkinItem`: Retorna o objeto `SkinItem` ativo.
+    - `static buySkin(skinId: string): boolean`: Valida se `coins >= price`, desconta as moedas, adiciona a `unlockedSkins`, salva e retorna `true`.
+    - `static equipSkin(skinId: string): boolean`: Valida se possui a skin em `unlockedSkins`, atualiza `equippedSkin`, salva e retorna `true`.
+- **Interface da Loja (`ShopScene.ts`):**
+  - Fundo escuro similar ao menu com grid de 5 cards.
+  - No canto superior direito: Saldo de moedas `🪙 X Coins`.
+  - Canto superior esquerdo: Botão `⬅ Voltar` para `MenuScene`.
+  - Cada card exibe:
+    - Prévia visual da esfera com círculo e anel de brilho.
+    - Nome e descrição curta.
+    - Botão de Ação dinâmico:
+      - Se `equippedSkin === id`: botão verde desabilitado `✔ Equipado`.
+      - Se `unlockedSkins.includes(id)`: botão azul `Equipar`.
+      - Senão: botão amarelo `Comprar (X 🪙)` (com validação se saldo é suficiente).
+- **Integração no `GameScene.ts`:**
+  - Ler cor ativa: `const currentSkin = SaveManager.getEquippedSkin();`
+  - Instanciar jogador com `currentSkin.color`.
 
 ---
 
 ### 🔹 ETAPA 4.3: Mundo 2 — As Chaves Perdidas & Atalhos Celestiais
 - **Arquivos a Modificar/Criar:** `src/maze.ts`, `src/scenes/GameScene.ts`, `src/save.ts`, `src/scenes/LevelSelectScene.ts`.
-- **Estrutura de Dados das Chaves e Portas no Labirinto:**
+- **Estrutura de Tipos em `src/maze.ts`:**
   ```typescript
   export type KeyColor = 'red' | 'blue' | 'yellow';
 
   export interface DoorWall {
-    x: number;
+    id: number;          // 0 para vermelha, 1 para azul, 2 para amarela
+    x: number;           // Coordenada da célula que possui a porta trancada
     y: number;
     direction: 'top' | 'right' | 'bottom' | 'left';
     color: KeyColor;
@@ -114,6 +216,7 @@
   }
 
   export interface KeyItem {
+    id: number;          // 0 para vermelha, 1 para azul, 2 para amarela
     x: number;
     y: number;
     color: KeyColor;
@@ -126,18 +229,35 @@
     collected: boolean;
   }
 
-  // Estende FineMazeData para incluir os elementos do Mundo 2
-  export interface World2MazeData extends FineMazeData {
-    keys: KeyItem[];
-    doors: DoorWall[];
+  export interface FineMazeData {
+    rows: number;
+    cols: number;
+    cells: Cell[][];
+    startX: number;
+    startY: number;
+    endX: number;
+    endY: number;
+    optimalSteps: number;
+    // Opcionais do Mundo 2
+    keys?: KeyItem[];
+    doors?: DoorWall[];
     pegasusWings?: PegasusWingItem;
   }
   ```
-- **Regras de Geração do Mundo 2:**
-  - *Fases 1 a 10 do Mundo 2:* 1 Chave Vermelha 🔴 e 1 Porta Vermelha trancando o acesso à saída ou a um ponto obrigatório.
-  - *Fases 11 a 20 do Mundo 2:* 2 Chaves (Vermelha 🔴 + Azul 🔵) e 2 Portas trancadas.
-  - *Fases 21 a 30 do Mundo 2:* 3 Chaves (Vermelha 🔴 + Azul 🔵 + Amarela 🟡) e 1 Asas de Pégaso 🪽 em beco estratégico.
-
+- **Geração do Mundo 2 (`generateWorld2Maze(level: number)`):**
+  - Labirinto base gerado com `buildRawMaze` com `rows: 16 a 28` e `cols: 22 a 36`.
+  - Quantidade de chaves baseada no nível:
+    - Fases 1 a 10: 1 chave vermelha (`id: 0`).
+    - Fases 11 a 20: 2 chaves (vermelha `0` e azul `1`).
+    - Fases 21 a 30: 3 chaves (vermelha `0`, azul `1`, amarela `2`) + 1 Asas de Pégaso.
+  - Seleção de posições:
+    - Portas são inseridas em paredes estratégicas ao longo do caminho até a saída.
+    - Chaves são posicionadas em becos sem saída (*dead ends*) afastados da entrada.
+- **Algoritmo BFS com Chaves (Bitmask):**
+  - Estado da fila: `[x, y, keysMask, dist]` onde `keysMask` é um inteiro de bits.
+  - Ao passar por `(x, y)` onde há chave não coletada, atualiza `newMask = keysMask | (1 << key.id)`.
+  - Ao tentar atravessar uma porta trancada `door`: só é permitido se `(keysMask & (1 << door.id)) !== 0`.
+  - Tabela de visitados: `visited[y][x][keysMask]`.
 - **Mecânica das Asas de Pégaso 🪽 (Ativação Explícita e Segura):**
   - **Coleta:** O jogador passa por cima da célula do item. Ele é guardado no inventário (`inventory.wings = 1`).
   - **Zero ativação passiva:** Tocar ou trombar em paredes continua com comportamento normal (bloqueio).
@@ -148,39 +268,41 @@
     - Sons: Toca `SoundManager.playWingReady()`.
   - **Confirmação do Salto:**
     - Ao apertar a tecla de direção (Setas ou WASD) enquanto em `isLeapModeActive`:
-      - Se a direção aponta para fora do labirinto (borda externa), o salto é cancelado com aviso sonoro de bloqueio.
+      - Se a direção aponta para fora do labirinto (borda externa), o salto é cancelado com aviso sonoro de bloqueio (`playWallHit()`).
       - Se a direção aponta para uma célula válida adjacente através de uma parede:
         - O jogador salta através da parede diretamente para a célula vizinha.
         - As Asas são consumidas (`inventory.wings = 0`, `isLeapModeActive = false`).
-        - Toca efeito sonoro `SoundManager.playWingJump()` e cria partículas celestiais na trajetória.
-  - **Cancelamento:**
-    - Pressionar `ESC`, `SPACE` novamente ou clicar em Cancelar desativa o modo salto sem gastar o item.
-  - **Recompensa por Preservação:**
-    - Se o jogador terminar a fase mantendo a Asa no inventário (sem usar), ganha **+200 Coins bônus** no modal de vitória (*"Bônus Asa Poupada: +200 Coins!"*).
-
-- **Solucionador BFS com Chaves:**
-  - O BFS de rota ótima deve explorar o estado: `(x, y, bitmask_keys)`.
-  - Apenas transiciona por portas se a chave correspondente já foi obtida no bitmask.
+        - Toca som `SoundManager.playWingJump()` e cria rastro de partículas.
+  - **Cancelamento:** Pressionar `ESC`, `SPACE` novamente ou clicar em Cancelar desativa o modo salto sem gastar o item.
+  - **Recompensa por Preservação:** Se terminar a fase com a Asa no inventário, concede **+200 Coins bônus** no modal de vitória.
 - **LevelSelectScene:**
-  - Habilitar a aba do Mundo 2 se o jogador tiver completado ao menos a fase 15 do Mundo 1 ou se o Mundo 2 estiver liberado no save.
+  - Desbloquear a aba do Mundo 2 se o jogador concluiu ao menos 15 fases do Mundo 1 (`SaveManager.getLevelScore(1, 15).completed === true`).
 
 ---
 
 ### 🔹 ETAPA 4.4: Modo Contínuo (Túnel Infinito de Labirintos)
 - **Arquivo a Criar:** `src/scenes/ContinuousScene.ts`
-- **Mecânica:**
-  - O jogador controla a esfera enquanto o mapa gera "chunks" de labirintos de `15x15` conectados sequencialmente para a direita ou para cima.
-  - A saída de cada sala é a entrada da sala seguinte.
-  - A rolagem de câmera segue a esfera horizontalmente com `this.cameras.main.startFollow(player, true, 0.08, 0.08)`.
-  - Um cronômetro decrescente dá 25 segundos iniciais; cruzar cada portal adiciona `+15s`.
-  - **Score:** Quantidade de salas concluídas antes do tempo esgotar.
-  - **Recompensa:** Concede 50 Coins por sala concluída ao fim da tentativa.
+- **Adicionar em `src/main.ts`:** Importar `ContinuousScene` e registrar no array de scenes.
+- **Mecânica & Arquitetura:**
+  - O mapa mantém 2 seções (*chunks*) de labirinto ativas em memória: o chunk atual e o próximo chunk adjacente à direita.
+  - Cada chunk tem dimensões fixas de `12x12` células.
+  - A saída na borda direita do Chunk $N$ conecta diretamente com a entrada na borda esquerda do Chunk $N+1$.
+  - Câmera suave: `this.cameras.main.startFollow(this.playerGraphics, true, 0.08, 0.08)`.
+  - **Tempo:** Começa com `30.0 segundos`. Cada transição para uma nova sala adiciona `+15.0 segundos` (teto máximo de 45 segundos).
+  - Quando a esfera cruza a saída de uma sala:
+    - O contador `roomsCleared++` é incrementado.
+    - O chunk antigo à esquerda é descartado.
+    - Um novo chunk é gerado à direita proceduralmente.
+    - Som de porta/avanço é disparado.
+  - **Game Over:** Ocorre se o cronômetro zerar antes de alcançar a próxima sala.
+    - Abre modal: *"Fim da Maratona!"*, exibindo salas concluídas e moedas obtidas (`roomsCleared * 50 Coins`).
+    - Salva recorde em `SaveManager.saveContinuousBest(score)`.
 
 ---
 
 ## 🛣️ 5. Ordem Recomendada de Implementação (Micropassos)
 
-1. **Passo 1 (Áudio):** Criar `src/audio.ts` e ligar os sons de passos, cliques e vitória no jogo.
+1. **Passo 1 (Áudio Engine):** Criar `src/audio.ts` e ligar os sons de passos, cliques e vitória no jogo.
 2. **Passo 2 (Loja & Cores):** Atualizar `src/save.ts` com as skins, criar `src/scenes/ShopScene.ts` e renderizar a cor do jogador escolhida no `GameScene.ts`.
 3. **Passo 3 (Mundo 2 - Engine de Chaves & BFS):** Adicionar geração de chaves/portas em `src/maze.ts`, testar com Vitest em `src/maze.test.ts`.
 4. **Passo 4 (Mundo 2 - Gameplay & Inventário):** Renderizar chaves, portas e bolsa no HUD de `GameScene.ts`, habilitar aba do Mundo 2 em `LevelSelectScene.ts`.
@@ -196,3 +318,4 @@
 - Criada a cena de Guia Ilustrado dos Mundos (`WorldGuideScene.ts`).
 - Estruturado roadmap para execução simplificada via modelos de raciocínio ágil (Gemini Flash Lite).
 - **Refinamento de Design (Asas de Pégaso):** Substituída a ativação passiva automática por ativação intencional/manual (Modo Salto com Space/E/HUD e cancelamento via ESC) prevenindo gasto acidental e valorizando o bônus de preservação (+200 Coins).
+- **Fechamento de Blueprint para Flash Lite:** Adicionadas receitas prontas de Web Audio com fallback, tabela de skins e bitmask BFS para Mundo 2.
