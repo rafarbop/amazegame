@@ -66,9 +66,12 @@
   - Cálculo automático em tempo real da rota ótima via BFS (`optimalSteps`).
   - HUD atualizado com `Passos: X / Ótimo` e cálculo dinâmico de ⭐️⭐️⭐️ em tempo real.
   - Testes unitários com Vitest atualizados e validados (100% de consistência de paredes e solucionabilidade).
-- [ ] **Fase 3: Menu Principal & Seletor de Fases**
-  - Tela inicial com os 2 Modos: 🏰 Aventura e ♾️ Túnel Infinito.
-  - Grid de seleção de fases com exibição das estrelas conquistadas (`localStorage`).
+- [x] **Fase 3: Menu Principal, Seletor de Fases & Persistência**
+  - Cena de Menu Principal (`MenuScene.ts`) com visual místico, mostrador de Maze Coins e navegação.
+  - Seletor de Mundos e Fases (`LevelSelectScene.ts`) com as 15 fases do Mundo 1 e aviso de "Em desenvolvimento" para os Mundos 2, 3 e 4.
+  - Persistência com `SaveManager` (`localStorage`) salvando estrelas, moedas e níveis desbloqueados.
+  - Dificuldade progressiva nas 15 fases do Mundo 1 (labirintos de 7x9 até 19x25).
+  - Modal de vitória atualizado com recompensa de Maze Coins e botão "Próxima Fase ➔".
 - [ ] **Fase 4: Mecânicas de Chaves e Portas (Mundo 2)**.
 - [ ] **Fase 5: Névoa de Guerra & Sistema de Combustível de Tocha (Mundo 3)**.
 - [ ] **Fase 6: Paredes Móveis e Botões (Mundo 4)**.
@@ -86,3 +89,4 @@
 - **Design de Estrelas & Economia:** Proporção dinâmica para 3 estrelas, conversão de itens restantes em Maze Coins e loja de cosméticos.
 - **Itens Místicos:** Brasa Primordial, Olho de Hórus, Orbe do Trovão, Asas de Pégaso, Nuvem Sagrada e Pedra Rúnica.
 - **Entrega da Fase 2:** Implementado motor de paredes finas, cálculo BFS do menor caminho exibido no HUD e avaliação das estrelas ao vivo.
+- **Entrega da Fase 3:** Implementado Menu Principal, Seletor de Fases com 15 fases progressivas no Mundo 1, salvamento automático via `SaveManager` (`localStorage`), recompensa de Maze Coins e bloqueios informativos para Mundos 2, 3 e 4.

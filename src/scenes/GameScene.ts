@@ -1,7 +1,11 @@
 import Phaser from 'phaser';
 import { generateFineMaze, FineMazeData } from '../maze';
+import { SaveManager } from '../save';
 
 export class GameScene extends Phaser.Scene {
+  private currentLevel: number = 1;
+  private currentWorld: number = 1;
+
   private mazeData!: FineMazeData;
   private cellSize: number = 24;
   private wallThickness: number = 3;
@@ -16,7 +20,7 @@ export class GameScene extends Phaser.Scene {
   };
   private canMove: boolean = true;
   private isGameActive: boolean = false;
-  private moveDelay: number = 130;
+  private moveDelay: number = 125;
   private hasWon: boolean = false;
 
   // Estatísticas / HUD
@@ -31,6 +35,11 @@ export class GameScene extends Phaser.Scene {
     super('GameScene');
   }
 
+  init(data: { level?: number; world?: number }) {
+    this.currentLevel = data.level || 1;
+    this.currentWorld = data.world || 1;
+  }
+
   create() {
     this.hasWon = false;
     this.canMove = true;
@@ -41,14 +50,19 @@ export class GameScene extends Phaser.Scene {
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
 
-    // Dimensões do labirinto (com paredes finas, cabe muito mais células com folga!)
-    const mazeRows = 16;
-    const mazeCols = 22;
-    this.mazeData = generateFineMaze(mazeRows, mazeCols);
+    // A dificuldade da grade cresce progressivamente ao longo das 15 fases do Mundo 1:
+    // Fase 1: 7x9
+    // Fase 5: 11x15
+    // Fase 10: 15x19
+    // Fase 15: 19x25
+    const baseRows = 7 + Math.floor((this.currentLevel - 1) * 0.85);
+    const baseCols = 9 + Math.floor((this.currentLevel - 1) * 1.15);
+
+    this.mazeData = generateFineMaze(baseRows, baseCols);
 
     // Reserva 70px no topo para o HUD
     const hudHeight = 70;
-    const availableHeight = screenHeight - hudHeight - 30;
+    const availableHeight = screenHeight - hudHeight - 25;
 
     this.cellSize = Math.min(
       Math.floor((screenWidth - 50) / this.mazeData.cols),
@@ -71,7 +85,7 @@ export class GameScene extends Phaser.Scene {
     floorGraphics.fillStyle(0x13171f, 1);
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
-    // 3. Renderiza as Paredes Finas com elegância
+    // 3. Renderiza as Paredes Finas
     const wallGraphics = this.add.graphics();
     wallGraphics.lineStyle(this.wallThickness, 0x4a5568, 1);
 
@@ -81,19 +95,15 @@ export class GameScene extends Phaser.Scene {
         const x = offsetX + c * this.cellSize;
         const y = offsetY + r * this.cellSize;
 
-        // Linha superior
         if (cell.top) {
           wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y, x + this.cellSize, y));
         }
-        // Linha direita
         if (cell.right) {
           wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize, y, x + this.cellSize, y + this.cellSize));
         }
-        // Linha inferior
         if (cell.bottom) {
           wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y + this.cellSize, x + this.cellSize, y + this.cellSize));
         }
-        // Linha esquerda
         if (cell.left) {
           wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y, x, y + this.cellSize));
         }
@@ -146,60 +156,75 @@ export class GameScene extends Phaser.Scene {
     hudBg.lineStyle(2, 0x2d3748, 1);
     hudBg.strokeLineShape(new Phaser.Geom.Line(0, hudHeight, screenWidth, hudHeight));
 
-    // Cronômetro
-    this.timerText = this.add.text(25, 24, '⏱️ 00:00', {
-      fontSize: '17px',
-      color: '#cbd5e1',
-      fontFamily: 'Segoe UI, sans-serif',
-      fontStyle: 'bold',
+    // Botão Voltar (Menu / Seletor)
+    const homeBtn = this.add
+      .rectangle(55, 35, 80, 36, 0x334155, 1)
+      .setInteractive({ useHandCursor: true });
+    homeBtn.setStrokeStyle(1, 0x475569);
+
+    this.add
+      .text(55, 35, '🏠 Fases', {
+        fontSize: '13px',
+        color: '#e2e8f0',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    homeBtn.on('pointerdown', () => {
+      if (this.timerEvent) this.timerEvent.destroy();
+      this.scene.start('LevelSelectScene');
     });
 
+    // Indicador da Fase Atual
+    this.add
+      .text(145, 35, `Fase ${this.currentLevel}/15`, {
+        fontSize: '15px',
+        color: '#38b2ac',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
     // Passos vs Rota Ótima
-    this.stepsText = this.add.text(140, 24, `👣 Passos: 0 / ${this.mazeData.optimalSteps} (Ótimo)`, {
-      fontSize: '17px',
+    this.stepsText = this.add.text(225, 24, `👣 Passos: 0 / ${this.mazeData.optimalSteps}`, {
+      fontSize: '16px',
       color: '#cbd5e1',
       fontFamily: 'Segoe UI, sans-serif',
       fontStyle: 'bold',
     });
 
     // Indicador dinâmico de Estrelas
-    this.starsText = this.add.text(410, 24, '⭐️⭐️⭐️', {
-      fontSize: '17px',
+    this.starsText = this.add.text(430, 24, '⭐️⭐️⭐️', {
+      fontSize: '16px',
       color: '#ecc94b',
       fontFamily: 'Segoe UI, sans-serif',
       fontStyle: 'bold',
     });
 
-    // Botão "Novo Labirinto"
-    const btnX = screenWidth - 110;
-    const btnY = 35;
-    const btnWidth = 150;
-    const btnHeight = 36;
+    // Cronômetro
+    this.timerText = this.add.text(screenWidth - 195, 24, '⏱️ 00:00', {
+      fontSize: '16px',
+      color: '#cbd5e1',
+      fontFamily: 'Segoe UI, sans-serif',
+      fontStyle: 'bold',
+    });
 
+    // Botão "Reiniciar Fase"
+    const btnX = screenWidth - 65;
+    const btnY = 35;
     const btnBg = this.add
-      .rectangle(btnX, btnY, btnWidth, btnHeight, 0x3182ce, 1)
+      .rectangle(btnX, btnY, 80, 36, 0x3182ce, 1)
       .setInteractive({ useHandCursor: true });
 
-    const btnText = this.add
-      .text(btnX, btnY, '🔄 Novo Labirinto', {
-        fontSize: '14px',
+    this.add
+      .text(btnX, btnY, '🔄 Reiniciar', {
+        fontSize: '12px',
         color: '#ffffff',
         fontFamily: 'Segoe UI, sans-serif',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
-
-    btnBg.on('pointerover', () => {
-      btnBg.setFillStyle(0x4299e1);
-      btnBg.setScale(1.03);
-      btnText.setScale(1.03);
-    });
-
-    btnBg.on('pointerout', () => {
-      btnBg.setFillStyle(0x3182ce);
-      btnBg.setScale(1);
-      btnText.setScale(1);
-    });
 
     btnBg.on('pointerdown', () => {
       this.restartGame();
@@ -208,7 +233,6 @@ export class GameScene extends Phaser.Scene {
 
   private calculateCurrentStars(): number {
     const opt = this.mazeData.optimalSteps;
-    // Tolerância: até 1.10x nos médios ou 1.05x nos grandes
     const threeStarLimit = Math.floor(opt * 1.10);
     const twoStarLimit = Math.floor(opt * 1.40);
 
@@ -219,7 +243,7 @@ export class GameScene extends Phaser.Scene {
 
   private updateHUDText() {
     this.timerText.setText(`⏱️ ${this.formatTime(this.elapsedTime)}`);
-    this.stepsText.setText(`👣 Passos: ${this.steps} / ${this.mazeData.optimalSteps} (Ótimo)`);
+    this.stepsText.setText(`👣 Passos: ${this.steps} / ${this.mazeData.optimalSteps}`);
 
     const stars = this.calculateCurrentStars();
     if (stars === 3) {
@@ -241,7 +265,7 @@ export class GameScene extends Phaser.Scene {
       0.72
     );
 
-    const boxWidth = 480;
+    const boxWidth = 460;
     const boxHeight = 280;
     const modalBox = this.add.rectangle(
       screenWidth / 2,
@@ -254,8 +278,8 @@ export class GameScene extends Phaser.Scene {
     modalBox.setStrokeStyle(3, 0x38b2ac);
 
     const title = this.add
-      .text(screenWidth / 2, screenHeight / 2 - 85, '🌀 Pronto para se perder?', {
-        fontSize: '26px',
+      .text(screenWidth / 2, screenHeight / 2 - 85, `🌀 Fase ${this.currentLevel} • Pronto?`, {
+        fontSize: '24px',
         color: '#38b2ac',
         fontFamily: 'Segoe UI, sans-serif',
         fontStyle: 'bold',
@@ -267,7 +291,7 @@ export class GameScene extends Phaser.Scene {
       .text(
         screenWidth / 2,
         screenHeight / 2 - 20,
-        `...ou quem sabe se achar na saída?\n\n🎯 Rota Ótima Calculada: ${this.mazeData.optimalSteps} passos\n⭐️⭐️⭐️ 3 Estrelas se concluir em até ${threeStarLimit} passos!`,
+        `Mundo 1: O Raciocínio Puro\n\n🎯 Rota Ótima: ${this.mazeData.optimalSteps} passos\n⭐️⭐️⭐️ 3 Estrelas se concluir em até ${threeStarLimit} passos!`,
         {
           fontSize: '15px',
           color: '#cbd5e1',
@@ -279,11 +303,11 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const startBtn = this.add
-      .rectangle(screenWidth / 2, screenHeight / 2 + 75, 230, 44, 0x319795, 1)
+      .rectangle(screenWidth / 2, screenHeight / 2 + 75, 220, 42, 0x319795, 1)
       .setInteractive({ useHandCursor: true });
 
     const startBtnText = this.add
-      .text(screenWidth / 2, screenHeight / 2 + 75, '🧭 Encontrar o Caminho!', {
+      .text(screenWidth / 2, screenHeight / 2 + 75, '🧭 Iniciar Desafio!', {
         fontSize: '16px',
         color: '#ffffff',
         fontFamily: 'Segoe UI, sans-serif',
@@ -371,11 +395,10 @@ export class GameScene extends Phaser.Scene {
   private tryMove(dx: number, dy: number) {
     const currentCell = this.mazeData.cells[this.playerPos.y][this.playerPos.x];
 
-    // Checa colisão com paredes finas da célula atual
-    if (dx === -1 && currentCell.left) return; // Parede à esquerda
-    if (dx === 1 && currentCell.right) return; // Parede à direita
-    if (dy === -1 && currentCell.top) return; // Parede acima
-    if (dy === 1 && currentCell.bottom) return; // Parede abaixo
+    if (dx === -1 && currentCell.left) return;
+    if (dx === 1 && currentCell.right) return;
+    if (dy === -1 && currentCell.top) return;
+    if (dy === 1 && currentCell.bottom) return;
 
     const nextX = this.playerPos.x + dx;
     const nextY = this.playerPos.y + dy;
@@ -420,6 +443,9 @@ export class GameScene extends Phaser.Scene {
     const finalStars = this.calculateCurrentStars();
     const starString = '⭐️'.repeat(finalStars);
 
+    // Salva progresso e calcula moedas ganhas
+    const result = SaveManager.recordVictory(this.currentWorld, this.currentLevel, finalStars);
+
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
 
@@ -433,7 +459,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     const boxWidth = 440;
-    const boxHeight = 290;
+    const boxHeight = 310;
     const modalBox = this.add.rectangle(
       screenWidth / 2,
       screenHeight / 2,
@@ -445,8 +471,8 @@ export class GameScene extends Phaser.Scene {
     modalBox.setStrokeStyle(3, 0x48bb78);
 
     const title = this.add
-      .text(screenWidth / 2, screenHeight / 2 - 95, '🎉 Você Se Achou!', {
-        fontSize: '28px',
+      .text(screenWidth / 2, screenHeight / 2 - 105, '🎉 Fase Concluída!', {
+        fontSize: '26px',
         color: '#48bb78',
         fontFamily: 'Segoe UI, sans-serif',
         fontStyle: 'bold',
@@ -454,7 +480,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const starsDisplay = this.add
-      .text(screenWidth / 2, screenHeight / 2 - 55, starString, {
+      .text(screenWidth / 2, screenHeight / 2 - 65, starString, {
         fontSize: '28px',
       })
       .setOrigin(0.5);
@@ -462,10 +488,10 @@ export class GameScene extends Phaser.Scene {
     const statsInfo = this.add
       .text(
         screenWidth / 2,
-        screenHeight / 2 + 5,
-        `👣 Seus Passos: ${this.steps} (Ótimo: ${this.mazeData.optimalSteps})\n⏱️ Tempo Total: ${this.formatTime(this.elapsedTime)}`,
+        screenHeight / 2 - 5,
+        `👣 Seus Passos: ${this.steps} (Ótimo: ${this.mazeData.optimalSteps})\n⏱️ Tempo: ${this.formatTime(this.elapsedTime)}\n🪙 Recompensa: +${result.coinsEarned} Maze Coins!`,
         {
-          fontSize: '17px',
+          fontSize: '16px',
           color: '#e2e8f0',
           fontFamily: 'Segoe UI, sans-serif',
           align: 'center',
@@ -474,50 +500,90 @@ export class GameScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    const playAgainBtn = this.add
-      .rectangle(screenWidth / 2, screenHeight / 2 + 85, 210, 44, 0x38a169, 1)
+    // Se tiver próxima fase no Mundo 1
+    const hasNextLevel = this.currentLevel < 15;
+
+    const btnY = screenHeight / 2 + 85;
+
+    // Botão Lista de Fases
+    const listBtn = this.add
+      .rectangle(screenWidth / 2 - (hasNextLevel ? 95 : 0), btnY, 150, 42, 0x334155, 1)
       .setInteractive({ useHandCursor: true });
 
-    const playAgainText = this.add
-      .text(screenWidth / 2, screenHeight / 2 + 85, 'Novo Labirinto ➔', {
-        fontSize: '16px',
+    const listText = this.add
+      .text(screenWidth / 2 - (hasNextLevel ? 95 : 0), btnY, '🏰 Fases', {
+        fontSize: '15px',
         color: '#ffffff',
         fontFamily: 'Segoe UI, sans-serif',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
-    playAgainBtn.on('pointerover', () => {
-      playAgainBtn.setFillStyle(0x48bb78);
-      playAgainBtn.setScale(1.04);
-      playAgainText.setScale(1.04);
+    listBtn.on('pointerdown', () => {
+      this.scene.start('LevelSelectScene');
     });
 
-    playAgainBtn.on('pointerout', () => {
-      playAgainBtn.setFillStyle(0x38a169);
-      playAgainBtn.setScale(1);
-      playAgainText.setScale(1);
-    });
-
-    playAgainBtn.on('pointerdown', () => {
-      this.restartGame();
-    });
-
-    this.add.container(0, 0, [
+    const elements: Phaser.GameObjects.GameObject[] = [
       overlay,
       modalBox,
       title,
       starsDisplay,
       statsInfo,
-      playAgainBtn,
-      playAgainText,
-    ]);
+      listBtn,
+      listText,
+    ];
+
+    if (hasNextLevel) {
+      const nextBtn = this.add
+        .rectangle(screenWidth / 2 + 95, btnY, 150, 42, 0x38a169, 1)
+        .setInteractive({ useHandCursor: true });
+
+      const nextText = this.add
+        .text(screenWidth / 2 + 95, btnY, 'Próxima Fase ➔', {
+          fontSize: '15px',
+          color: '#ffffff',
+          fontFamily: 'Segoe UI, sans-serif',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5);
+
+      nextBtn.on('pointerover', () => {
+        nextBtn.setFillStyle(0x48bb78);
+        nextBtn.setScale(1.04);
+        nextText.setScale(1.04);
+      });
+
+      nextBtn.on('pointerout', () => {
+        nextBtn.setFillStyle(0x38a169);
+        nextBtn.setScale(1);
+        nextText.setScale(1);
+      });
+
+      nextBtn.on('pointerdown', () => {
+        this.scene.start('GameScene', { level: this.currentLevel + 1, world: this.currentWorld });
+      });
+
+      elements.push(nextBtn, nextText);
+    } else {
+      // Zerou o Mundo 1!
+      const endWorldNotice = this.add
+        .text(screenWidth / 2, screenHeight / 2 + 35, '🏆 Você concluiu todas as 15 fases do Mundo 1!', {
+          fontSize: '14px',
+          color: '#fbbf24',
+          fontFamily: 'Segoe UI, sans-serif',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5);
+      elements.push(endWorldNotice);
+    }
+
+    this.add.container(0, 0, elements);
   }
 
   private restartGame() {
     if (this.timerEvent) {
       this.timerEvent.destroy();
     }
-    this.scene.restart();
+    this.scene.restart({ level: this.currentLevel, world: this.currentWorld });
   }
 }
