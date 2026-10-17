@@ -281,6 +281,12 @@ export class ShopScene extends Phaser.Scene {
     const isUnlocked = saveData.unlockedThemes.includes(theme.id);
     const isEquipped = saveData.equippedTheme === theme.id;
 
+    // Swatch / Preview de Cores do Tema
+    const previewX = screenWidth / 2 - 320;
+    const swatch = this.add.rectangle(previewX, y, 42, 42, theme.floorColor, 1);
+    swatch.setStrokeStyle(2, theme.wallColor);
+    const swatchExit = this.add.circle(previewX + 10, y + 10, 5, theme.exitColor);
+
     this.add
       .text(screenWidth / 2 - 280, y - 12, theme.name, {
         fontSize: '16px',
