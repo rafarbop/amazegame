@@ -36,17 +36,24 @@
   - ⭐️: Completar a fase
 
 ### 🗝️ Mundo 2: As Chaves Perdidas (Fases 16 a 30)
-- **Mecânica:** 1 a 3 chaves espalhadas em becos sem saída. Portões trancados guardando a saída ou atalhos.
+- **Mecânica:** 1 a 3 chaves coloridas (Vermelha 🔴, Azul 🔵, Amarela 🟡) espalhadas em becos sem saída. Portões correspondentes trancando atalhos e a saída.
+- **🎒 Mochila / Inventário:** As chaves vão para a barra de inventário no HUD. O jogador visualiza quais chaves já possui para abrir os respectivos portões.
 - **Foco:** Rota de coleta eficiente.
 - **Critério de Estrelas:** Baseado na distância ótima total (Largada ➔ Chave 1 ➔ Chave 2 ➔ Saída).
 
 ### 🕯️ Mundo 3: As Catacumbas Escuras (Fases 31 a 45)
-- **Mecânica:** **Névoa de Guerra (Fog of War)** + Barra de Combustível da Tocha. Frascos de óleo espalhados no mapa para reabastecer a tocha. Se o combustível zerar, o personagem adormece/apaga.
-- **Calibragem do Combustível:** Calculado algoritmicamente como $D_{total} \times 1.8$ a $2.2$ para garantir exploração justa sem margem excessiva.
+- **Mecânica:** **Névoa de Guerra (Fog of War)** + **Tocha Consumida por Tempo Real** (evita ficar parado indefinidamente). Se a tocha apagar completamente, o personagem adormece/apaga e perde a fase.
+- **🎒 Mochila / Itens Usáveis (Atalhos 1, 2, 3 ou clique no HUD):**
+  - 🛢️ **Frasco de Óleo:** Guarda na mochila e usa quando quiser para restaurar +10s / +15s de chama na tocha.
+  - 🕯️ **Lente de Foco:** Aumenta temporariamente o raio da visão no breu por 8 segundos.
+  - ⚡ **Clarão de Relâmpago:** Dispara um flash que ilumina instantaneamente todo o labirinto visível por 2 a 3 segundos (memorização rápida de rota).
+- **Calibragem do Tempo da Tocha:** 
+  $$\text{Tempo Base} = (\text{Passos Mínimos} \times 0.20\text{s}) \times \text{Fator de Exploração}(2.5\text{ a }3.0)$$
+  Itens adicionais de óleo posicionados estrategicamente em ramificações do labirinto.
 - **Critério de Estrelas:**
   - ⭐️⭐️⭐️: Chegar à saída com $\ge 50\%$ de tocha restante.
   - ⭐️⭐️: Chegar à saída com $20\%$ a $49\%$ de tocha restante.
-  - ⭐️: Chegar nos últimos segundos.
+  - ⭐️: Chegar com a tocha quase no fim.
 
 ### ⚙️ Mundo 4: O Labirinto Vivo (Fases 46 a 60)
 - **Mecânica:** Botões de pressão no chão que abrem/fecham paredes móveis pelo mapa + Gemas secretas opcionais.
