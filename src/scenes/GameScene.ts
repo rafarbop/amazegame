@@ -14,6 +14,7 @@ export class GameScene extends Phaser.Scene {
     D: Phaser.Input.Keyboard.Key;
   };
   private canMove: boolean = true;
+  private isGameActive: boolean = false; // Só inicia ao clicar em "Estou pronto!"
   private moveDelay: number = 140; // ms de delay entre passos contínuos
   private hasWon: boolean = false;
 
@@ -31,6 +32,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.hasWon = false;
     this.canMove = true;
+    this.isGameActive = false;
     this.steps = 0;
     this.elapsedTime = 0;
 
@@ -114,11 +116,114 @@ export class GameScene extends Phaser.Scene {
       }) as typeof this.wasd;
     }
 
-    // 6. Inicia o Cronômetro a cada 1 segundo
+    // 6. Modal / Pop-up inicial: "Pronto para se perder?"
+    this.showReadyModal(screenWidth, screenHeight);
+  }
+
+  private showReadyModal(screenWidth: number, screenHeight: number) {
+    // Fundo semitransparente escurecido
+    const overlay = this.add.rectangle(
+      screenWidth / 2,
+      screenHeight / 2,
+      screenWidth,
+      screenHeight,
+      0x000000,
+      0.72
+    );
+
+    const boxWidth = 460;
+    const boxHeight = 270;
+    const modalBox = this.add.rectangle(
+      screenWidth / 2,
+      screenHeight / 2,
+      boxWidth,
+      boxHeight,
+      0x1a202c,
+      1
+    );
+    modalBox.setStrokeStyle(3, 0x38b2ac);
+
+    const title = this.add
+      .text(screenWidth / 2, screenHeight / 2 - 80, '🌀 Pronto para se perder?', {
+        fontSize: '26px',
+        color: '#38b2ac',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    const subtitle = this.add
+      .text(
+        screenWidth / 2,
+        screenHeight / 2 - 20,
+        '...ou quem sabe se achar na saída?\nO cronômetro começará assim que você clicar abaixo!',
+        {
+          fontSize: '15px',
+          color: '#cbd5e1',
+          fontFamily: 'Segoe UI, sans-serif',
+          align: 'center',
+          lineSpacing: 6,
+        }
+      )
+      .setOrigin(0.5);
+
+    // Botão interativo
+    const btnWidth = 230;
+    const btnHeight = 44;
+    const startBtn = this.add
+      .rectangle(screenWidth / 2, screenHeight / 2 + 65, btnWidth, btnHeight, 0x319795, 1)
+      .setInteractive({ useHandCursor: true });
+
+    const startBtnText = this.add
+      .text(screenWidth / 2, screenHeight / 2 + 65, '🧭 Encontrar o Caminho!', {
+        fontSize: '16px',
+        color: '#ffffff',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    startBtn.on('pointerover', () => {
+      startBtn.setFillStyle(0x38b2ac);
+      startBtn.setScale(1.04);
+      startBtnText.setScale(1.04);
+    });
+
+    startBtn.on('pointerout', () => {
+      startBtn.setFillStyle(0x319795);
+      startBtn.setScale(1);
+      startBtnText.setScale(1);
+    });
+
+    const readyContainer = this.add.container(0, 0, [
+      overlay,
+      modalBox,
+      title,
+      subtitle,
+      startBtn,
+      startBtnText,
+    ]);
+
+    startBtn.on('pointerdown', () => {
+      // Transição de fade suave e destruição do modal inicial
+      this.tweens.add({
+        targets: readyContainer,
+        alpha: 0,
+        duration: 200,
+        onComplete: () => {
+          readyContainer.destroy();
+          this.startGameSession();
+        },
+      });
+    });
+  }
+
+  private startGameSession() {
+    this.isGameActive = true;
     this.timerEvent = this.time.addEvent({
       delay: 1000,
       callback: () => {
-        if (!this.hasWon) {
+        if (!this.hasWon && this.isGameActive) {
           this.elapsedTime++;
           this.updateHUDText();
         }
@@ -200,7 +305,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update() {
-    if (this.hasWon || !this.canMove || !this.cursors) return;
+    if (!this.isGameActive || this.hasWon || !this.canMove || !this.cursors) return;
 
     let dx = 0;
     let dy = 0;
@@ -262,6 +367,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleWin() {
     this.hasWon = true;
+    this.isGameActive = false;
     if (this.timerEvent) {
       this.timerEvent.destroy();
     }
@@ -293,7 +399,7 @@ export class GameScene extends Phaser.Scene {
     modalBox.setStrokeStyle(3, 0x48bb78);
 
     const title = this.add
-      .text(screenWidth / 2, screenHeight / 2 - 80, '🎉 Você Venceu!', {
+      .text(screenWidth / 2, screenHeight / 2 - 80, '🎉 Você Se Achou!', {
         fontSize: '28px',
         color: '#48bb78',
         fontFamily: 'Segoe UI, sans-serif',
