@@ -136,8 +136,24 @@ export class ShopScene extends Phaser.Scene {
     const isUnlocked = saveData.unlockedSkins.includes(skin.id);
     const isEquipped = saveData.equippedSkin === skin.id;
 
-    // Preview
-    this.add.circle(screenWidth / 2 - 320, y, 18, skin.color);
+    // Preview Esférico Rico com Aura e Ícone Temático
+    const circle = this.add.circle(screenWidth / 2 - 320, y, 20, skin.color);
+    circle.setStrokeStyle(2, skin.auraColor);
+
+    const skinIcons: Record<string, string> = {
+      cyan: '💎',
+      ruby: '🔥',
+      gold: '✨',
+      amethyst: '🔮',
+      emerald: '🍀',
+    };
+    const emoji = skinIcons[skin.id] || '🔮';
+
+    this.add
+      .text(screenWidth / 2 - 320, y, emoji, {
+        fontSize: '16px',
+      })
+      .setOrigin(0.5);
 
     this.add
       .text(screenWidth / 2 - 280, y - 12, skin.name, {
