@@ -8,7 +8,7 @@
 
 - **Conceito:** Jogo de labirinto via web, com paredes finas de alta densidade visual, focado em raciocínio de rotas e exploração progressiva.
 - **Dois Modos de Jogo no Menu:**
-  1. 🏰 **Modo Aventura (Campanha em Mundos):** 4 Mundos temáticos (15 fases cada, totalizando 60 fases), progressão salva no navegador e sistema dinâmico de 3 estrelas por mundo.
+  1. 🏰 **Modo Aventura (Campanha em Mundos):** 4 Mundos temáticos (30 fases cada, totalizando 120 fases), progressão salva no navegador e sistema dinâmico de 3 estrelas por mundo.
   2. ♾️ **Modo Contínuo (Túnel Infinito):** Labirintos conectados lado a lado via rolagem suave de câmera, focado em tempo e maratona de labirintos.
 
 ---
@@ -18,79 +18,164 @@
 | Componente | Escolha Técnica | Motivo / Racional |
 | :--- | :--- | :--- |
 | **Framework de Jogo** | [Phaser 3](https://phaser.io/) | Cenas para Menu/Fases/Vitória, câmeras contínuas para o modo túnel, efeitos visuais e tweening. |
+| **Áudio** | Web Audio API sintetizada (sem assets externos de áudio) | Zero dependência de arquivos mp3/ogg externos; carrega instantaneamente em qualquer browser sem asset 404. |
 | **Estrutura de Paredes** | Células com Arestas Finas (`top`, `right`, `bottom`, `left`) | Maximiza o espaço da tela, visual moderno e permite portas/paredes móveis ativadas dinamicamente. |
 | **Algoritmo de Labirinto** | Randomized DFS / Kruskal / Prim | Geração procedural perfeita (sem ilhas inacessíveis e com becos estratégicos). |
-| **Algoritmo de Solução / Rota** | BFS (Busca em Largura) | Calcula instantaneamente a distância mínima ($D$) da largada até a saída (ou passando por chaves). |
-| **Persistência** | `localStorage` | Salva o desbloqueio de fases e a quantidade de estrelas obtidas em cada fase. |
+| **Algoritmo de Solução / Rota** | BFS (Busca em Largura) com estado | Suporta chaves coletadas (bitmask de chaves) para garantir menor distância viável: `Start -> Chaves -> Porta -> Saída`. |
+| **Persistência** | `localStorage` (`SaveManager`) | Salva desbloqueio de fases, estrelas, moedas acumuladas e cosméticos adquiridos/equipados. |
 
 ---
 
 ## 🗺️ 3. Design dos Mundos do Modo Aventura (120 Fases)
 
-### 🌍 Mundo 1: O Raciocínio Puro (Fases 1 a 30)
+### 🌍 Mundo 1: O Raciocínio Puro (Fases 1 a 30) - [CONCLUÍDO]
 - **Mecânica:** Labirinto 100% visível, paredes finas, bifurcações enganosas e rotas alternativas.
-- **Estrutura dos 4 Níveis de Desafio do Mundo 1:**
+- **Estrutura dos 4 Níveis de Desafio:**
   - *Fases 1 a 6 (Aquecimento):* Grades de `10x14` a `14x19`, ~25 a 55 passos mínimos.
   - *Fases 7 a 14 (Intermediário):* Grades de `15x20` a `20x27`, ~60 a 110 passos mínimos.
   - *Fases 15 a 22 (Avançado):* Grades de `21x28` a `27x35`, ~115 a 170 passos mínimos.
-  - *Fases 23 a 30 (Mestre):* Grades de `28x36` a `33x43`, até 175 a 225 passos mínimos!
+  - *Fases 23 a 30 (Mestre):* Grades de `28x36` a `33x43`, até 175 a 225 passos mínimos.
 - **Critério de Estrelas (Passos):**
-  - ⭐️⭐️⭐️: $\le 1.10 \times D$ (labirintos pequenos) ou $\le 1.05 \times D$ (labirintos grandes)
+  - ⭐️⭐️⭐️: $\le 1.10 \times D$
   - ⭐️⭐️: $\le 1.40 \times D$
   - ⭐️: Completar a fase
 
-### 🗝️ Mundo 2: As Chaves Perdidas & Atalhos Celestiais (Fases 31 a 60)
-- **Mecânica das Chaves:** 1 a 3 chaves coloridas (Vermelha 🔴, Azul 🔵, Amarela 🟡). Ao abrir uma porta, a chave é consumida/encaixada.
-- **🪽 Asas de Pégaso:** Em fases selecionadas, permitem ao jogador dar um salto rasante por cima de uma parede para o corredor do outro lado, criando atalhos estratégicos vitais para 3 estrelas.
-- **🎒 Mochila / Inventário:** Exibe as chaves e itens da fase. Ao concluir a fase, itens sobressalentes na mochila são convertidos em **🪙 Maze Coins**!
-- **Critério de Estrelas:** Rota ótima de passos calculada (Largada ➔ Chaves ➔ Saída).
+---
 
-### 🕯️ Mundo 3: As Catacumbas Escuras (Fases 31 a 45)
-- **Mecânica:** **Névoa de Guerra (Fog of War)** + **Tocha Consumida por Tempo Real**. Se a tocha apagar, o personagem adormece e a fase reinicia.
-- **🎒 Relíquias Místicas de Iluminação:**
-  - 🔥 **Brasa Primordial:** Restaura +10s / +15s de chama na tocha.
-  - 👁️ **Olho de Hórus:** Expande uma aura divina que dobra o raio de visão na escuridão por 8s.
-  - ⚡ **Orbe do Trovão:** Clarão relâmpago de 2 a 3 segundos revelando o labirinto inteiro para memorização.
-- ⛅ **Nuvem Sagrada (Raro):** Levitação mágica sobre os muros por 3 segundos; ao expirar o tempo, a nuvem se dissipa e o personagem aterrissa no corredor!
+## 📋 4. Especificações Executáveis para Modelos Leves (Execution Blueprint)
 
-### ⚙️ Mundo 4: O Labirinto Vivo & Mecanismos Pesados (Fases 46 a 60)
-- **Mecânica das Placas de Pressão:**
-  - *Placas com Trava:* Pisar uma vez altera e trava paredes móveis pelo mapa.
-  - *Placas Ponderadas / Contínuas:* Exigem peso contínuo.
-- **🪨 Blocos de Pedra Rúnica:** Espalhados pelo mapa. O jogador pode carregar na mochila, posicionar sobre a placa para manter a porta aberta e recolher se precisar mover para outro puzzle.
-- **🪙 Economia & Loja:** Maze Coins acumuladas no Modo Aventura desbloqueiam skins de personagens, rastros visuais e temas gráficos no Menu Principal.
+> **Instrução para modelos de execução (ex: Gemini Flash Lite):**
+> Siga rigorosamente cada bloco abaixo. Cada etapa possui interfaces de tipos exatas, algoritmos e arquivos a serem criados/alterados.
 
 ---
 
-## 🛣️ 4. Roadmap de Execução Passo a Passo
+### 🔹 ETAPA 4.1: Sistema de Áudio Sintetizado (Audio Engine Leve)
+- **Arquivo a Criar:** `src/audio.ts`
+- **Técnica:** Gerador procedural com `window.AudioContext` nativo (sem bibliotecas externas e sem arquivos de áudio pesados).
+- **Interface & Métodos Obrigatórios:**
+  ```typescript
+  export class SoundManager {
+    private static ctx: AudioContext | null = null;
+    private static enabled: boolean = true;
 
-- [x] **Fase 1: Fundação** (Vite + Phaser + DFS + HUD com Cronômetro e Passos + Pop-up inicial + Vitest com 100% solvability).
-- [x] **Fase 2: Motor de Paredes Finas & Cálculo de Rota Ótima (BFS)**
-  - Migração completa do gerador para células com arestas finas (`top`, `right`, `bottom`, `left`).
-  - Cálculo automático em tempo real da rota ótima via BFS (`optimalSteps`).
-  - HUD atualizado com `Passos: X / Ótimo` e cálculo dinâmico de ⭐️⭐️⭐️ em tempo real.
-  - Testes unitários com Vitest atualizados e validados (100% de consistência de paredes e solucionabilidade).
-- [x] **Fase 3: Menu Principal, Seletor de Fases & Persistência**
-  - Cena de Menu Principal (`MenuScene.ts`) com visual místico, mostrador de Maze Coins e navegação.
-  - Seletor de Mundos e Fases (`LevelSelectScene.ts`) com as 15 fases do Mundo 1 e aviso de "Em desenvolvimento" para os Mundos 2, 3 e 4.
-  - Persistência com `SaveManager` (`localStorage`) salvando estrelas, moedas e níveis desbloqueados.
-  - Dificuldade progressiva nas 15 fases do Mundo 1 (labirintos de 7x9 até 19x25).
-  - Modal de vitória atualizado com recompensa de Maze Coins e botão "Próxima Fase ➔".
-- [ ] **Fase 4: Mecânicas de Chaves e Portas (Mundo 2)**.
-- [ ] **Fase 5: Névoa de Guerra & Sistema de Combustível de Tocha (Mundo 3)**.
-- [ ] **Fase 6: Paredes Móveis e Botões (Mundo 4)**.
-- [ ] **Fase 7: Modo Contínuo (Túnel Infinito com Câmera Pan)**.
+    private static init(): void;
+    public static toggleMute(): boolean;
+    public static isMuted(): boolean;
+    public static playStep(): void;      // Ruído curtinho 60ms (tom baixo 120Hz descendo)
+    public static playWallHit(): void;   // Clique seco 40ms (onda triangular 90Hz)
+    public static playKeyPickup(): void; // Dois tons arpejados rápidos (523Hz -> 659Hz)
+    public static playDoorOpen(): void;  // Swoosh harmônico (300Hz subindo para 700Hz)
+    public static playVictory(): void;   // Fanfarra curta de 3 notas (523Hz, 659Hz, 784Hz)
+    public static playButton(): void;    // Pop agudo suave (440Hz, 50ms)
+  }
+  ```
+- **Critério de Aceite:**
+  - Chamar `SoundManager.init()` no primeiro clique do usuário para destravar a política de autoplay do browser.
+  - Integrar os sons em `GameScene.ts` (passos ao andar, vitória ao atingir saída) e botões do menu.
 
 ---
 
-## 📝 5. Log de Sessões & Decisões (Changelog)
+### 🔹 ETAPA 4.2: Economia & Loja de Cosméticos (Shop & Skins)
+- **Arquivo a Criar:** `src/scenes/ShopScene.ts`
+- **Modificações em `src/save.ts`:**
+  - Adicionar campo `equippedSkin: string` (padrão `'cyan'`).
+  - Adicionar campo `unlockedSkins: string[]` (padrão `['cyan']`).
+  - Métodos em `SaveManager`:
+    - `buySkin(skinId: string, price: number): boolean`
+    - `equipSkin(skinId: string): void`
+    - `getEquippedSkin(): SkinData`
+- **Tabela de Skins Disponíveis:**
+  1. `cyan` (Esfera Turquesa): Preço 0 (Grátis / Inicial), cor hex `0x38b2ac`, rastro suave.
+  2. `ruby` (Orbe Carmesim): Preço 500 Coins, cor hex `0xf56565`, rastro avermelhado.
+  3. `gold` (Sol Dourado): Preço 1200 Coins, cor hex `0xf6e05e`, partículas amarelas.
+  4. `amethyst` (Cristal Noturno): Preço 2500 Coins, cor hex `0x9f7aea`, rastro violeta.
+  5. `emerald` (Esmeralda Arcana): Preço 5000 Coins, cor hex `0x48bb78`, rastro esmeralda.
+- **Tela `ShopScene`:**
+  - Botão Voltar para `MenuScene`.
+  - Exibição de moedas no topo direito.
+  - Grid de cards com prévia da esfera colorida, nome, custo ou botão "Equipado" / "Equipar" / "Comprar (X Coins)".
 
-### [2026-10-17] - Sessão 01: Fundação, HUD e Planejamento Macro
-- Configuração do projeto isolado com `Makefile`, Vitest e Vite `--host` para rede local.
-- Adicionado HUD com tempo, passos e pop-up inicial com trocadilho ("Pronto para se perder?").
-- **Decisão Arquitetural:** Adoção de paredes finas universais para todos os modos.
-- **Definição de Modos:** 2 modos principais (Aventura com 4 mundos x 15 fases e Modo Contínuo/Infinito).
-- **Design de Estrelas & Economia:** Proporção dinâmica para 3 estrelas, conversão de itens restantes em Maze Coins e loja de cosméticos.
-- **Itens Místicos:** Brasa Primordial, Olho de Hórus, Orbe do Trovão, Asas de Pégaso, Nuvem Sagrada e Pedra Rúnica.
-- **Entrega da Fase 2:** Implementado motor de paredes finas, cálculo BFS do menor caminho exibido no HUD e avaliação das estrelas ao vivo.
-- **Entrega da Fase 3:** Implementado Menu Principal, Seletor de Fases com 15 fases progressivas no Mundo 1, salvamento automático via `SaveManager` (`localStorage`), recompensa de Maze Coins e bloqueios informativos para Mundos 2, 3 e 4.
+---
+
+### 🔹 ETAPA 4.3: Mundo 2 — As Chaves Perdidas & Atalhos Celestiais
+- **Arquivos a Modificar/Criar:** `src/maze.ts`, `src/scenes/GameScene.ts`, `src/save.ts`, `src/scenes/LevelSelectScene.ts`.
+- **Estrutura de Dados das Chaves e Portas no Labirinto:**
+  ```typescript
+  export type KeyColor = 'red' | 'blue' | 'yellow';
+
+  export interface DoorWall {
+    x: number;
+    y: number;
+    direction: 'top' | 'right' | 'bottom' | 'left';
+    color: KeyColor;
+    isOpen: boolean;
+  }
+
+  export interface KeyItem {
+    x: number;
+    y: number;
+    color: KeyColor;
+    collected: boolean;
+  }
+
+  export interface PegasusWingItem {
+    x: number;
+    y: number;
+    collected: boolean;
+  }
+
+  // Estende FineMazeData para incluir os elementos do Mundo 2
+  export interface World2MazeData extends FineMazeData {
+    keys: KeyItem[];
+    doors: DoorWall[];
+    pegasusWings?: PegasusWingItem;
+  }
+  ```
+- **Regras de Geração do Mundo 2:**
+  - *Fases 1 a 10 do Mundo 2:* 1 Chave Vermelha 🔴 e 1 Porta Vermelha trancando o acesso à saída ou a um ponto obrigatório.
+  - *Fases 11 a 20 do Mundo 2:* 2 Chaves (Vermelha 🔴 + Azul 🔵) e 2 Portas trancadas.
+  - *Fases 21 a 30 do Mundo 2:* 3 Chaves (Vermelha 🔴 + Azul 🔵 + Amarela 🟡) e 1 Asas de Pégaso 🪽 em beco estratégico.
+- **Mecânica das Asas de Pégaso 🪽:**
+  - Coletada ao andar sobre a célula do item.
+  - Mostra ícone `[🪽 Salto Pronto]` na barra de HUD ou mochila.
+  - Quando o jogador tenta andar em direção a uma parede e tem uma Asa no inventário:
+    - O salto é ativado: o jogador atravessa a parede para a célula imediatamente atrás dela.
+    - A Asa é consumida com efeito de partículas e som de salto.
+    - Se a fase for concluída sem usar a Asa, ela concede **+200 Coins bônus** no modal de vitória!
+- **Solucionador BFS com Chaves:**
+  - O BFS de rota ótima deve explorar o estado: `(x, y, bitmask_keys)`.
+  - Apenas transiciona por portas se `(keys & (1 << doorIndex)) !== 0`.
+- **LevelSelectScene:**
+  - Habilitar a aba do Mundo 2 se o jogador tiver completado ao menos a fase 15 do Mundo 1 ou se o Mundo 2 estiver liberado no save (`unlockedWorlds: number[]`).
+
+---
+
+### 🔹 ETAPA 4.4: Modo Contínuo (Túnel Infinito de Labirintos)
+- **Arquivo a Criar:** `src/scenes/ContinuousScene.ts`
+- **Mecânica:**
+  - O jogador controla a esfera enquanto o mapa gera "chunks" de labirintos de `15x15` conectados sequencialmente para a direita ou para cima.
+  - A saída de cada sala é a entrada da sala seguinte.
+  - A rolagem de câmera segue a esfera horizontalmente com `this.cameras.main.startFollow(player, true, 0.08, 0.08)`.
+  - Um cronômetro decrescente dá 25 segundos iniciais; cruzar cada portal adiciona `+15s`.
+  - **Score:** Quantidade de salas concluídas antes do tempo esgotar.
+  - **Recompensa:** Concede 50 Coins por sala concluída ao fim da tentativa.
+
+---
+
+## 🛣️ 5. Ordem Recomendada de Implementação (Micropassos)
+
+1. **Passo 1 (Áudio):** Criar `src/audio.ts` e ligar os sons de passos, cliques e vitória no jogo.
+2. **Passo 2 (Loja & Cores):** Atualizar `src/save.ts` com as skins, criar `src/scenes/ShopScene.ts` e renderizar a cor do jogador escolhida no `GameScene.ts`.
+3. **Passo 3 (Mundo 2 - Engine de Chaves & BFS):** Adicionar geração de chaves/portas em `src/maze.ts`, testar com Vitest em `src/maze.test.ts`.
+4. **Passo 4 (Mundo 2 - Gameplay & Inventário):** Renderizar chaves, portas e bolsa no HUD de `GameScene.ts`, habilitar aba do Mundo 2 em `LevelSelectScene.ts`.
+5. **Passo 5 (Asas de Pégaso):** Adicionar a lógica de salto de muro e bônus de moedas na conclusão.
+6. **Passo 6 (Modo Contínuo):** Implementar `ContinuousScene.ts` e liberar botão no `MenuScene.ts`.
+
+---
+
+## 📝 6. Log de Sessões & Decisões (Changelog)
+
+### [2026-10-17] - Sessão 01: Fundação & Campanha Mundo 1
+- Paredes finas universais, BFS ótimo dinâmico, HUD calibrado e 30 fases no Mundo 1 com 4 faixas de dificuldade progressiva.
+- Criada a cena de Guia Ilustrado dos Mundos (`WorldGuideScene.ts`).
+- Estruturado roadmap para execução simplificada via modelos de raciocínio ágil (Gemini Flash Lite).
