@@ -82,26 +82,33 @@ export class GameScene extends Phaser.Scene {
     // 1. Cria a barra de HUD no topo
     this.createHUD(screenWidth, hudHeight);
 
-    // 2. Renderiza o chão do labirinto (com grade de porcelanato se for marble)
+    // 2. Renderiza o chão do labirinto (com padrão de porcelanato detalhado se for marble)
     const floorGraphics = this.add.graphics();
     floorGraphics.fillStyle(theme.floorColor, 1);
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
     if (theme.id === 'marble') {
-      // Desenha linhas finas de rejunte de porcelanato nas células do chão
-      floorGraphics.lineStyle(1, 0xe2e8f0, 0.6);
+      // Desenha ladrilhos de porcelanato polido com rejunte elegante e reflexo interno
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const x = offsetX + c * this.cellSize;
           const y = offsetY + r * this.cellSize;
+
+          // Ladrilho individual com borda de rejunte
+          floorGraphics.lineStyle(1, 0xccbdc5, 0.8);
           floorGraphics.strokeRect(x, y, this.cellSize, this.cellSize);
+
+          // Efeito de brilho de cerâmica / porcelanato nos cantos
+          floorGraphics.fillStyle(0xffffff, 0.25);
+          floorGraphics.fillRect(x + 2, y + 2, this.cellSize * 0.3, this.cellSize * 0.3);
         }
       }
     }
 
-    // 3. Renderiza as Paredes (com estilo de tijolos se for marble)
+    // 3. Renderiza as Paredes (com espessura maior e textura de tijolos aparentes se for marble)
+    const effectiveWallThickness = theme.id === 'marble' ? Math.max(5, Math.floor(this.wallThickness * 1.8)) : this.wallThickness;
     const wallGraphics = this.add.graphics();
-    wallGraphics.lineStyle(this.wallThickness, theme.wallColor, 1);
+    wallGraphics.lineStyle(effectiveWallThickness, theme.wallColor, 1);
 
     for (let r = 0; r < this.mazeData.rows; r++) {
       for (let c = 0; c < this.mazeData.cols; c++) {
@@ -128,16 +135,20 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Se for o tema marble, adiciona detalhes de tijolo nas paredes
+    // Textura adicional de tijolos reais sobre as paredes no tema marble
     if (theme.id === 'marble') {
-      wallGraphics.lineStyle(1, 0x7f1d1d, 0.8);
+      wallGraphics.lineStyle(1.5, 0xfca5a5, 0.85); // Linhas de argamassa de tijolo
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const cell = this.mazeData.cells[r][c];
           const x = offsetX + c * this.cellSize;
           const y = offsetY + r * this.cellSize;
-          if (cell.top && c % 2 === 0) {
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.25, y, x + this.cellSize * 0.75, y));
+
+          if (cell.top) {
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.3, y, x + this.cellSize * 0.7, y));
+          }
+          if (cell.bottom) {
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.3, y + this.cellSize, x + this.cellSize * 0.7, y + this.cellSize));
           }
         }
       }
