@@ -55,9 +55,13 @@
   - ⭐️⭐️: Chegar à saída com $20\%$ a $49\%$ de tocha restante.
   - ⭐️: Chegar com a tocha quase no fim.
 
-### ⚙️ Mundo 4: O Labirinto Vivo (Fases 46 a 60)
-- **Mecânica:** Botões de pressão no chão que abrem/fecham paredes móveis pelo mapa + Gemas secretas opcionais.
-- **Critério de Estrelas:** Coletar a gema secreta da fase + alcançar a saída.
+### ⚙️ Mundo 4: O Labirinto Vivo & Mecanismos Pesados (Fases 46 a 60)
+- **Mecânica das Placas de Pressão:**
+  - *Placas com Trava (Fases 46-52):* Pisar uma vez altera e trava paredes móveis pelo mapa.
+  - *Placas Ponderadas / Contínuas (Fases 53-60):* Só continuam ativadas enquanto houver peso sobre elas.
+- **🪨 Pedras Antigas / Pesos:** Espalhadas pelo labirinto. O jogador pode carregar na mochila e colocar em cima da placa para mantê-la pressionada (e retirar de volta se precisar mover para outro quebra-cabeça).
+- **Consumo de Chaves (Mundo 2+):** Ao abrir um portão trancado, a respectiva chave é consumida/encaixada na fechadura permanentemente.
+- **Critério de Estrelas:** Coletar a gema secreta da fase + alcançar a saída com resolução lógica.
 
 ---
 
