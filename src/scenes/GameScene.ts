@@ -11,9 +11,8 @@ export class GameScene extends Phaser.Scene {
   private cellSize: number = 24;
   private wallThickness: number = 3;
   private playerPos = { x: 0, y: 0 };
-  private playerGraphics!: Phaser.GameObjects.Arc;
+  private playerGraphics!: Phaser.GameObjects.Graphics;
   private playerAura!: Phaser.GameObjects.Arc;
-  private playerEmoji!: Phaser.GameObjects.Text;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: {
     W: Phaser.Input.Keyboard.Key;
@@ -25,6 +24,7 @@ export class GameScene extends Phaser.Scene {
   private isGameActive: boolean = false;
   private moveDelay: number = 125;
   private hasWon: boolean = false;
+  private equippedSkinId: string = 'cyan';
 
   // Estatísticas / HUD
   private steps: number = 0;
@@ -122,9 +122,10 @@ export class GameScene extends Phaser.Scene {
       duration: 600,
     });
 
-    // 5. Jogador com Skin Equipada (canto inferior esquerdo)
+    // 5. Jogador Customizado com a Skin Equipada
     const saveData = SaveManager.load();
     const skin = AVAILABLE_SKINS.find((s) => s.id === saveData.equippedSkin) || AVAILABLE_SKINS[0];
+    this.equippedSkinId = skin.id;
 
     this.playerPos = { x: this.mazeData.startX, y: this.mazeData.startY };
     const playerPixelX = offsetX + this.playerPos.x * this.cellSize + this.cellSize / 2;
@@ -133,33 +134,13 @@ export class GameScene extends Phaser.Scene {
     this.playerAura = this.add.circle(
       playerPixelX,
       playerPixelY,
-      this.cellSize * 0.42,
+      this.cellSize * 0.44,
       skin.auraColor,
-      0.45
+      0.4
     );
 
-    this.playerGraphics = this.add.circle(
-      playerPixelX,
-      playerPixelY,
-      this.cellSize * 0.32,
-      skin.color
-    );
-    this.playerGraphics.setStrokeStyle(1.5, 0xffffff, 0.8);
-
-    const skinIcons: Record<string, string> = {
-      cyan: '💎',
-      ruby: '🔥',
-      gold: '✨',
-      amethyst: '🔮',
-      emerald: '🍀',
-    };
-    const emoji = skinIcons[skin.id] || '🔮';
-
-    this.playerEmoji = this.add
-      .text(playerPixelX, playerPixelY + 1, emoji, {
-        fontSize: `${Math.floor(this.cellSize * 0.5)}px`,
-      })
-      .setOrigin(0.5);
+    this.playerGraphics = this.add.graphics();
+    this.drawCustomPlayerShape(playerPixelX, playerPixelY, this.cellSize * 0.36, skin.id, skin.color);
 
     // 6. Controles
     if (this.input.keyboard) {
@@ -174,6 +155,97 @@ export class GameScene extends Phaser.Scene {
 
     // 7. Modal inicial
     this.showReadyModal(screenWidth, screenHeight);
+  }
+
+  private drawCustomPlayerShape(x: number, y: number, radius: number, skinId: string, color: number) {
+    this.playerGraphics.clear();
+    this.playerGraphics.x = 0;
+    this.playerGraphics.y = 0;
+    this.playerGraphics.setPosition(x, y);
+
+    this.playerGraphics.fillStyle(color, 1);
+    this.playerGraphics.lineStyle(2, 0xffffff, 0.9);
+
+    if (skinId === 'cyan') {
+      // Orbe Clássico (Esfera com brilho interno)
+      this.playerGraphics.fillCircle(0, 0, radius);
+      this.playerGraphics.strokeCircle(0, 0, radius);
+      this.playerGraphics.fillStyle(0xffffff, 0.5);
+      this.playerGraphics.fillCircle(-radius * 0.3, -radius * 0.3, radius * 0.3);
+    } else if (skinId === 'ruby') {
+      // Cristal Diamante Carmesim
+      const path = new Phaser.Geom.Polygon([
+        new Phaser.Geom.Point(0, -radius * 1.2),
+        new Phaser.Geom.Point(radius * 1.0, 0),
+        new Phaser.Geom.Point(0, radius * 1.2),
+        new Phaser.Geom.Point(-radius * 1.0, 0),
+      ]);
+      this.playerGraphics.fillPointShape(path.points[0], 0); // apenas preenche polígono via graphics
+      this.playerGraphics.beginPath();
+      this.playerGraphics.moveTo(0, -radius * 1.2);
+      this.playerGraphics.lineTo(radius * 1.0, 0);
+      this.playerGraphics.lineTo(0, radius * 1.2);
+      this.playerGraphics.lineTo(-radius * 1.0, 0);
+      this.playerGraphics.closePath();
+      this.playerGraphics.fillPath();
+      this.playerGraphics.strokePath();
+      // Núcleo brilhante
+      this.playerGraphics.fillStyle(0xff8787, 0.8);
+      this.playerGraphics.fillCircle(0, 0, radius * 0.4);
+    } else if (skinId === 'gold') {
+      // Sol Dourado (Estrela de 8 pontas)
+      this.playerGraphics.fillCircle(0, 0, radius * 0.8);
+      this.playerGraphics.strokeCircle(0, 0, radius * 0.8);
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2;
+        this.playerGraphics.lineStyle(3, color, 1);
+        this.playerGraphics.lineBetween(
+          Math.cos(angle) * radius * 0.3,
+          Math.sin(angle) * radius * 0.3,
+          Math.cos(angle) * radius * 1.3,
+          Math.sin(angle) * radius * 1.3
+        );
+      }
+      this.playerGraphics.fillStyle(0xffffff, 0.9);
+      this.playerGraphics.fillCircle(0, 0, radius * 0.3);
+    } else if (skinId === 'amethyst') {
+      // Cristal Hexagonal Noturno
+      const sides = 6;
+      this.playerGraphics.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const angle = (i * 2 * Math.PI) / sides;
+        const px = Math.cos(angle) * radius;
+        const py = Math.sin(angle) * radius;
+        if (i === 0) this.playerGraphics.moveTo(px, py);
+        else this.playerGraphics.lineTo(px, py);
+      }
+      this.playerGraphics.closePath();
+      this.playerGraphics.fillPath();
+      this.playerGraphics.strokePath();
+      // Anel interno arcano
+      this.playerGraphics.lineStyle(1.5, 0xd6bcfa, 0.8);
+      this.playerGraphics.strokeCircle(0, 0, radius * 0.5);
+    } else if (skinId === 'emerald') {
+      // Octógono Arcano Esmeralda
+      const sides = 8;
+      this.playerGraphics.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const angle = (i * 2 * Math.PI) / sides + Math.PI / 8;
+        const px = Math.cos(angle) * radius;
+        const py = Math.sin(angle) * radius;
+        if (i === 0) this.playerGraphics.moveTo(px, py);
+        else this.playerGraphics.lineTo(px, py);
+      }
+      this.playerGraphics.closePath();
+      this.playerGraphics.fillPath();
+      this.playerGraphics.strokePath();
+      this.playerGraphics.fillStyle(0x9ae6b4, 0.7);
+      this.playerGraphics.fillCircle(0, 0, radius * 0.35);
+    } else {
+      // Fallback Circle
+      this.playerGraphics.fillCircle(0, 0, radius);
+      this.playerGraphics.strokeCircle(0, 0, radius);
+    }
   }
 
   private createHUD(screenWidth: number, hudHeight: number) {
@@ -455,7 +527,7 @@ export class GameScene extends Phaser.Scene {
       const targetPixelY = offsetY + this.playerPos.y * this.cellSize + this.cellSize / 2;
 
       this.tweens.add({
-        targets: [this.playerGraphics, this.playerAura, this.playerEmoji],
+        targets: [this.playerGraphics, this.playerAura],
         x: targetPixelX,
         y: targetPixelY,
         duration: 85,
