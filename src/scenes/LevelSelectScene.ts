@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SaveManager } from '../save';
+import { SoundManager } from '../audio';
 
 export class LevelSelectScene extends Phaser.Scene {
   private selectedWorld: number = 1;
@@ -33,6 +34,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     backBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       this.scene.start('MenuScene');
     });
 
@@ -62,7 +64,7 @@ export class LevelSelectScene extends Phaser.Scene {
     // Seletor de Abas de Mundos (Mundo 1 a 4)
     this.createWorldTabs(screenWidth);
 
-    // Renderiza a grade de 15 fases do Mundo selecionado
+    // Renderiza a grade de fases do Mundo selecionado
     this.renderLevelGrid(screenWidth);
   }
 
@@ -106,6 +108,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
       if (!w.unlocked) {
         tabBg.on('pointerdown', () => {
+          SoundManager.playButton();
           this.showWorldLockedToast(w.id);
         });
       }
@@ -169,6 +172,7 @@ export class LevelSelectScene extends Phaser.Scene {
         });
 
         box.on('pointerdown', () => {
+          SoundManager.playButton();
           this.scene.start('GameScene', { level: i, world: 1 });
         });
       } else {

@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { SaveManager } from '../save';
+import { SoundManager } from '../audio';
 
 export class MenuScene extends Phaser.Scene {
-  private isAudioMuted: boolean = false;
   private audioBtnText!: Phaser.GameObjects.Text;
 
   constructor() {
@@ -29,24 +29,26 @@ export class MenuScene extends Phaser.Scene {
     }
 
     // Top Bar - Botão Áudio Mute/Unmute
+    const isMuted = SoundManager.isMuted();
     const audioBtn = this.add
       .rectangle(75, 35, 110, 36, 0x1e293b, 0.9)
       .setInteractive({ useHandCursor: true });
     audioBtn.setStrokeStyle(1, 0x475569);
 
     this.audioBtnText = this.add
-      .text(75, 35, '🔊 Áudio: ON', {
+      .text(75, 35, isMuted ? '🔇 Áudio: OFF' : '🔊 Áudio: ON', {
         fontSize: '13px',
-        color: '#94a3b8',
+        color: isMuted ? '#f87171' : '#94a3b8',
         fontFamily: 'Segoe UI, sans-serif',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     audioBtn.on('pointerdown', () => {
-      this.isAudioMuted = !this.isAudioMuted;
-      this.audioBtnText.setText(this.isAudioMuted ? '🔇 Áudio: OFF' : '🔊 Áudio: ON');
-      this.audioBtnText.setColor(this.isAudioMuted ? '#f87171' : '#94a3b8');
+      const active = SoundManager.toggleMute();
+      SoundManager.playButton();
+      this.audioBtnText.setText(!active ? '🔇 Áudio: OFF' : '🔊 Áudio: ON');
+      this.audioBtnText.setColor(!active ? '#f87171' : '#94a3b8');
     });
 
     // Top Bar - Maze Coins
@@ -102,6 +104,7 @@ export class MenuScene extends Phaser.Scene {
       0x319795,
       0x38b2ac,
       () => {
+        SoundManager.playButton();
         this.scene.start('LevelSelectScene');
       }
     );
@@ -114,6 +117,7 @@ export class MenuScene extends Phaser.Scene {
       0x2563eb,
       0x3b82f6,
       () => {
+        SoundManager.playButton();
         this.scene.start('WorldGuideScene');
       }
     );
@@ -126,6 +130,7 @@ export class MenuScene extends Phaser.Scene {
       0x334155,
       0x475569,
       () => {
+        SoundManager.playButton();
         this.showToast('O Modo Túnel Infinito chegará nas próximas etapas!');
       }
     );
@@ -138,6 +143,7 @@ export class MenuScene extends Phaser.Scene {
       0x059669,
       0x10b981,
       () => {
+        SoundManager.playButton();
         if (this.scene.get('ShopScene')) {
           this.scene.start('ShopScene');
         } else {
@@ -154,6 +160,7 @@ export class MenuScene extends Phaser.Scene {
       0x1e293b,
       0x334155,
       () => {
+        SoundManager.playButton();
         this.showSettingsModal(screenWidth, screenHeight);
       }
     );
@@ -253,10 +260,12 @@ export class MenuScene extends Phaser.Scene {
     ]);
 
     closeBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       modal.destroy();
     });
 
     resetBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       modal.destroy();
       this.showResetConfirmationModal(screenWidth, screenHeight);
     });
@@ -346,10 +355,12 @@ export class MenuScene extends Phaser.Scene {
     ]);
 
     cancelBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       modal.destroy();
     });
 
     confirmBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       SaveManager.resetAllData();
       modal.destroy();
       this.scene.restart();

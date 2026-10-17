@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { generateChallengingMaze, FineMazeData } from '../maze';
 import { SaveManager } from '../save';
+import { SoundManager } from '../audio';
 
 export class GameScene extends Phaser.Scene {
   private currentLevel: number = 1;
@@ -92,10 +93,14 @@ export class GameScene extends Phaser.Scene {
           wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y, x + this.cellSize, y));
         }
         if (cell.right) {
-          wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize, y, x + this.cellSize, y + this.cellSize));
+          wallGraphics.strokeLineShape(
+            new Phaser.Geom.Line(x + this.cellSize, y, x + this.cellSize, y + this.cellSize)
+          );
         }
         if (cell.bottom) {
-          wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y + this.cellSize, x + this.cellSize, y + this.cellSize));
+          wallGraphics.strokeLineShape(
+            new Phaser.Geom.Line(x, y + this.cellSize, x + this.cellSize, y + this.cellSize)
+          );
         }
         if (cell.left) {
           wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y, x, y + this.cellSize));
@@ -165,6 +170,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     homeBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       if (this.timerEvent) this.timerEvent.destroy();
       this.scene.start('LevelSelectScene');
     });
@@ -220,14 +226,15 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     btnBg.on('pointerdown', () => {
+      SoundManager.playButton();
       this.restartGame();
     });
   }
 
   private calculateCurrentStars(): number {
     const opt = this.mazeData.optimalSteps;
-    const threeStarLimit = Math.floor(opt * 1.10);
-    const twoStarLimit = Math.floor(opt * 1.40);
+    const threeStarLimit = Math.floor(opt * 1.1);
+    const twoStarLimit = Math.floor(opt * 1.4);
 
     if (this.steps <= threeStarLimit) return 3;
     if (this.steps <= twoStarLimit) return 2;
@@ -279,7 +286,7 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const threeStarLimit = Math.floor(this.mazeData.optimalSteps * 1.10);
+    const threeStarLimit = Math.floor(this.mazeData.optimalSteps * 1.1);
     const subtitle = this.add
       .text(
         screenWidth / 2,
@@ -330,6 +337,7 @@ export class GameScene extends Phaser.Scene {
     ]);
 
     startBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       this.tweens.add({
         targets: readyContainer,
         alpha: 0,
@@ -388,10 +396,19 @@ export class GameScene extends Phaser.Scene {
   private tryMove(dx: number, dy: number) {
     const currentCell = this.mazeData.cells[this.playerPos.y][this.playerPos.x];
 
-    if (dx === -1 && currentCell.left) return;
-    if (dx === 1 && currentCell.right) return;
-    if (dy === -1 && currentCell.top) return;
-    if (dy === 1 && currentCell.bottom) return;
+    if (
+      (dx === -1 && currentCell.left) ||
+      (dx === 1 && currentCell.right) ||
+      (dy === -1 && currentCell.top) ||
+      (dy === 1 && currentCell.bottom)
+    ) {
+      SoundManager.playWallHit();
+      this.canMove = false;
+      this.time.delayedCall(this.moveDelay, () => {
+        this.canMove = true;
+      });
+      return;
+    }
 
     const nextX = this.playerPos.x + dx;
     const nextY = this.playerPos.y + dy;
@@ -400,6 +417,7 @@ export class GameScene extends Phaser.Scene {
       this.playerPos.x = nextX;
       this.playerPos.y = nextY;
       this.steps++;
+      SoundManager.playStep();
       this.updateHUDText();
 
       const offsetX = this.data.get('offsetX') as number;
@@ -432,6 +450,8 @@ export class GameScene extends Phaser.Scene {
     if (this.timerEvent) {
       this.timerEvent.destroy();
     }
+
+    SoundManager.playVictory();
 
     const finalStars = this.calculateCurrentStars();
     const starString = '⭐️'.repeat(finalStars);
@@ -516,6 +536,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     listBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       this.scene.start('LevelSelectScene');
     });
 
@@ -547,6 +568,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     retryBtn.on('pointerdown', () => {
+      SoundManager.playButton();
       this.restartGame();
     });
 
@@ -591,18 +613,24 @@ export class GameScene extends Phaser.Scene {
       });
 
       nextBtn.on('pointerdown', () => {
+        SoundManager.playButton();
         this.scene.start('GameScene', { level: this.currentLevel + 1, world: this.currentWorld });
       });
 
       elements.push(nextBtn, nextText);
     } else {
       const endWorldNotice = this.add
-        .text(screenWidth / 2, screenHeight / 2 + 35, '🏆 Você concluiu todas as 30 fases do Mundo 1!', {
-          fontSize: '14px',
-          color: '#fbbf24',
-          fontFamily: 'Segoe UI, sans-serif',
-          fontStyle: 'bold',
-        })
+        .text(
+          screenWidth / 2,
+          screenHeight / 2 + 35,
+          '🏆 Você concluiu todas as 30 fases do Mundo 1!',
+          {
+            fontSize: '14px',
+            color: '#fbbf24',
+            fontFamily: 'Segoe UI, sans-serif',
+            fontStyle: 'bold',
+          }
+        )
         .setOrigin(0.5);
       elements.push(endWorldNotice);
     }
