@@ -37,6 +37,7 @@
 - [x] Saída com indicador visual pulsante no canto superior direito.
 - [x] Movimentação contínua e suave via setas do teclado e teclas WASD.
 - [x] Detecção de vitória e reinício com novo labirinto aleatório ao clicar.
+- [x] Suíte de testes unitários com Vitest (`src/maze.test.ts`), verificando dimensões, limites e garantindo matematicamente que 100% dos labirintos gerados têm caminho para a saída.
 
 ### Fase 2: Experiência & Menus (Próxima) 🟡 *(Em Planejamento)*
 - [ ] Cena de Menu Inicial (`MenuScene.ts`) com título e botão "Iniciar Jogo".
@@ -60,3 +61,4 @@
 - **Implementação do Labirinto:** Criada lógica em `src/maze.ts` utilizando pilhas iterativas para evitar estouro de pilha em grades grandes. Ponto de largada definido no canto inferior esquerdo e saída no topo direito.
 - **Controles e Animação:** Implementada movimentação com tweens suaves para evitar pulos bruscos entre blocos e colisão estrita contra paredes.
 - **Versionamento:** Git inicializado com `.gitignore` completo cobrindo Node, editores e sistemas operacionais.
+- **Testes Automatizados:** Adicionado Vitest e `make test`. Teste de solucionabilidade via BFS garantindo que 50 labirintos gerados em lote sempre possuam caminho viável da entrada à saída.

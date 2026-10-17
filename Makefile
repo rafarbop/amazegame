@@ -1,4 +1,4 @@
-.PHONY: help install dev build preview clean
+.PHONY: help install dev build preview test clean
 
 help: ## Exibe a lista de comandos disponíveis
 	@echo "Comandos disponíveis:"
@@ -15,6 +15,9 @@ build: ## Compila o TypeScript e gera o pacote estático para publicação na pa
 
 preview: ## Testa localmente o build gerado na pasta dist/
 	npm run preview
+
+test: ## Executa os testes unitários da lógica do jogo (Vitest)
+	npm run test
 
 clean: ## Limpa os diretórios gerados (dist e node_modules)
 	rm -rf dist node_modules
