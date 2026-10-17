@@ -21,8 +21,8 @@
 | **Áudio** | Web Audio API sintetizada (sem assets externos de áudio) | Zero dependência de arquivos mp3/ogg externos; carrega instantaneamente em qualquer browser sem asset 404. |
 | **Estrutura de Paredes** | Células com Arestas Finas (`top`, `right`, `bottom`, `left`) | Maximiza o espaço da tela, visual moderno e permite portas/paredes móveis ativadas dinamicamente. |
 | **Algoritmo de Labirinto** | Randomized DFS / Kruskal / Prim | Geração procedural perfeita (sem ilhas inacessíveis e com becos estratégicos). |
-| **Algoritmo de Solução / Rota** | BFS (Busca em Largura) com estado | Suporta chaves coletadas (bitmask de chaves) para garantir menor distância viável: `Start -> Chaves -> Porta -> Saída`. |
-| **Persistência** | `localStorage` (`SaveManager`) | Salva desbloqueio de fases, estrelas, moedas acumuladas e cosméticos adquiridos/equipados. |
+| **Algoritmo de Solução / Rota** | BFS (Busca em Largura) com bitmask de chaves | Suporta chaves coletadas para garantir menor distância viável: `Start -> Chaves -> Porta -> Saída`. |
+| **Persistência & Migração** | `localStorage` (`SaveManager`) com merge seguro | Garante retrocompatibilidade: saves antigos ganham automaticamente campos novos sem quebrar. |
 
 ---
 
@@ -227,7 +227,7 @@ export const AVAILABLE_RELICS: RelicItem[] = [
 ];
 ```
 
-#### 3. Estrutura de Save em `src/save.ts`:
+#### 3. Estrutura de Save Segura em `src/save.ts`:
 ```typescript
 export interface PlayerSaveData {
   coins: number;
@@ -237,9 +237,12 @@ export interface PlayerSaveData {
   unlockedSkins: string[];          // default: ['cyan']
   equippedTheme: string;            // default: 'classic'
   unlockedThemes: string[];         // default: ['classic']
-  inventory: Record<string, number>;// { 'compass': 0, 'extra_wing': 0, 'hourglass': 0 }
+  inventory: Record<string, number>;// default: { 'compass': 0, 'extra_wing': 0, 'hourglass': 0 }
   equippedRelic: string | null;     // default: null (apenas 1 item ativo)
+  continuousBestScore?: number;     // default: 0
 }
+
+// Em SaveManager.load(): fazer merge com DEFAULT_SAVE para garantir que novos campos existam
 ```
 
 ---
@@ -288,15 +291,12 @@ export interface PlayerSaveData {
     pegasusWings?: PegasusWingItem;
   }
   ```
-- **Geração do Mundo 2 (`generateWorld2Maze(level: number)`):**
-  - Labirinto base gerado com `buildRawMaze` com `rows: 16 a 28` e `cols: 22 a 36`.
-  - Quantidade de chaves baseada no nível:
-    - Fases 1 a 10: 1 chave vermelha (`id: 0`).
-    - Fases 11 a 20: 2 chaves (vermelha `0` e azul `1`).
-    - Fases 21 a 30: 3 chaves (vermelha `0`, azul `1`, amarela `2`) + 1 Asas de Pégaso nativa.
-  - Seleção de posições:
-    - Portas são inseridas em paredes estratégicas ao longo do caminho até a saída.
-    - Chaves são posicionadas em becos sem saída (*dead ends*) afastados da entrada.
+- **Regra de Ouro da Geração do Mundo 2 (Prevenção de Softlocks):**
+  - O gerador gera primeiro a árvore perfeita de corredores.
+  - Para cada par (Chave $K$, Porta $P$):
+    - A porta $P$ é colocada em uma aresta do caminho principal entre a entrada e a saída.
+    - A chave $K$ é colocada obrigatoriamente no lado da subárvore acessível **antes** da porta $P$.
+    - O validador BFS com bitmask confirma que `optimalSteps > 0`. Se o resultado for inalcançável (`dist === -1`), regenera o labirinto em loop seguro até aprovar.
 - **Algoritmo BFS com Chaves (Bitmask):**
   - Estado da fila: `[x, y, keysMask, dist]` onde `keysMask` é um inteiro de bits.
   - Ao passar por `(x, y)` onde há chave não coletada, atualiza `newMask = keysMask | (1 << key.id)`.
@@ -363,3 +363,4 @@ export interface PlayerSaveData {
 - Estruturado roadmap para execução simplificada via modelos de raciocínio ágil (Gemini Flash Lite).
 - **Refinamento de Design (Asas de Pégaso):** Substituída a ativação passiva automática por ativação intencional/manual (Modo Salto com Space/E/HUD e cancelamento via ESC) prevenindo gasto acidental e valorizando o bônus de preservação (+200 Coins).
 - **Refinamento de Design da Loja (Anti-Exploit & Variedade):** Adicionados temas de parede e relíquias consumíveis (bússola, asa extra, ampulheta) com regra de loadout rígido (máx 1 relíquia por fase, 1 uso por partida) e bloqueio de 3 estrelas ao usar bypass comprado.
+- **Verificação Global de Consistência:** Adicionadas regras de prevenção de softlock para chaves/portas no Mundo 2 e migração segura em `SaveManager.load()`.
