@@ -30,7 +30,7 @@ export interface MazeThemeItem {
 export const AVAILABLE_THEMES: MazeThemeItem[] = [
   { id: 'classic', name: 'Ardósia Noturna', price: 0, floorColor: 0x13171f, wallColor: 0x4a5568, exitColor: 0x48bb78, desc: 'O tema escuro padrão do jogo.' },
   { id: 'matrix', name: 'Cyber Neon', price: 800, floorColor: 0x051408, wallColor: 0x10b981, exitColor: 0x34d399, desc: 'Paredes neon vibrantes no abismo.' },
-  { id: 'blueprint', name: 'Planta Real', price: 1500, floorColor: 0x0f2744, wallColor: 0x93c5fd, exitColor: 0x60a5fa, desc: 'Estilo clássico de mapa arquitetônico.' },
+  { id: 'blueprint', name: 'Jardim Botânico', price: 1500, floorColor: 0x143822, wallColor: 0x22c55e, exitColor: 0xfbbf24, desc: 'Piso de musgo vivo, paredes de vinhas e saída dourada.' },
 ];
 
 export interface RelicItem {
