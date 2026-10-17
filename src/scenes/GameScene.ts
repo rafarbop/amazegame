@@ -458,7 +458,7 @@ export class GameScene extends Phaser.Scene {
       0.75
     );
 
-    const boxWidth = 440;
+    const boxWidth = 470;
     const boxHeight = 310;
     const modalBox = this.add.rectangle(
       screenWidth / 2,
@@ -500,19 +500,22 @@ export class GameScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    // Se tiver próxima fase no Mundo 1
     const hasNextLevel = this.currentLevel < 15;
-
     const btnY = screenHeight / 2 + 85;
 
-    // Botão Lista de Fases
+    // Layout com 3 botões ou 2 botões dependendo se é a última fase
+    const btnWidth = hasNextLevel ? 135 : 170;
+    const btnHeight = 42;
+
+    // 1. Botão Fases
+    const fasesX = hasNextLevel ? screenWidth / 2 - 148 : screenWidth / 2 - 95;
     const listBtn = this.add
-      .rectangle(screenWidth / 2 - (hasNextLevel ? 95 : 0), btnY, 150, 42, 0x334155, 1)
+      .rectangle(fasesX, btnY, btnWidth, btnHeight, 0x334155, 1)
       .setInteractive({ useHandCursor: true });
 
     const listText = this.add
-      .text(screenWidth / 2 - (hasNextLevel ? 95 : 0), btnY, '🏰 Fases', {
-        fontSize: '15px',
+      .text(fasesX, btnY, '🏰 Fases', {
+        fontSize: '14px',
         color: '#ffffff',
         fontFamily: 'Segoe UI, sans-serif',
         fontStyle: 'bold',
@@ -523,6 +526,37 @@ export class GameScene extends Phaser.Scene {
       this.scene.start('LevelSelectScene');
     });
 
+    // 2. Botão Jogar de Novo (tentar mais estrelas!)
+    const retryX = hasNextLevel ? screenWidth / 2 : screenWidth / 2 + 95;
+    const retryBtn = this.add
+      .rectangle(retryX, btnY, btnWidth, btnHeight, 0x3182ce, 1)
+      .setInteractive({ useHandCursor: true });
+
+    const retryText = this.add
+      .text(retryX, btnY, '🔄 Repetir', {
+        fontSize: '14px',
+        color: '#ffffff',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    retryBtn.on('pointerover', () => {
+      retryBtn.setFillStyle(0x4299e1);
+      retryBtn.setScale(1.03);
+      retryText.setScale(1.03);
+    });
+
+    retryBtn.on('pointerout', () => {
+      retryBtn.setFillStyle(0x3182ce);
+      retryBtn.setScale(1);
+      retryText.setScale(1);
+    });
+
+    retryBtn.on('pointerdown', () => {
+      this.restartGame();
+    });
+
     const elements: Phaser.GameObjects.GameObject[] = [
       overlay,
       modalBox,
@@ -531,16 +565,20 @@ export class GameScene extends Phaser.Scene {
       statsInfo,
       listBtn,
       listText,
+      retryBtn,
+      retryText,
     ];
 
+    // 3. Botão Próxima Fase (se houver)
     if (hasNextLevel) {
+      const nextX = screenWidth / 2 + 148;
       const nextBtn = this.add
-        .rectangle(screenWidth / 2 + 95, btnY, 150, 42, 0x38a169, 1)
+        .rectangle(nextX, btnY, btnWidth, btnHeight, 0x38a169, 1)
         .setInteractive({ useHandCursor: true });
 
       const nextText = this.add
-        .text(screenWidth / 2 + 95, btnY, 'Próxima Fase ➔', {
-          fontSize: '15px',
+        .text(nextX, btnY, 'Próxima ➔', {
+          fontSize: '14px',
           color: '#ffffff',
           fontFamily: 'Segoe UI, sans-serif',
           fontStyle: 'bold',
@@ -549,8 +587,8 @@ export class GameScene extends Phaser.Scene {
 
       nextBtn.on('pointerover', () => {
         nextBtn.setFillStyle(0x48bb78);
-        nextBtn.setScale(1.04);
-        nextText.setScale(1.04);
+        nextBtn.setScale(1.03);
+        nextText.setScale(1.03);
       });
 
       nextBtn.on('pointerout', () => {
@@ -565,7 +603,6 @@ export class GameScene extends Phaser.Scene {
 
       elements.push(nextBtn, nextText);
     } else {
-      // Zerou o Mundo 1!
       const endWorldNotice = this.add
         .text(screenWidth / 2, screenHeight / 2 + 35, '🏆 Você concluiu todas as 15 fases do Mundo 1!', {
           fontSize: '14px',
