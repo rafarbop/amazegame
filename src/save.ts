@@ -86,4 +86,13 @@ export class SaveManager {
   public static getCoins(): number {
     return this.load().coins;
   }
+
+  public static resetAllData(): void {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignora erro
+    }
+    this.cachedData = { ...DEFAULT_SAVE, levels: { 'w1_l1': { stars: 0, completed: false } } };
+  }
 }

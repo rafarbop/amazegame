@@ -106,14 +106,130 @@ export class MenuScene extends Phaser.Scene {
       }
     );
 
+    // 4. Botão Configurações (com opção de resetar progresso)
+    this.createMenuButton(
+      screenWidth / 2,
+      startY + spacing * 3,
+      '⚙️ Configurações / Resetar',
+      0x1e293b,
+      0x334155,
+      () => {
+        this.showResetConfirmationModal(screenWidth, screenHeight);
+      }
+    );
+
     // Rodapé de versão
     this.add
-      .text(screenWidth / 2, screenHeight - 30, 'v0.3.0 • Spec-Driven Development', {
+      .text(screenWidth / 2, screenHeight - 20, 'v0.3.5 • Spec-Driven Development', {
         fontSize: '13px',
         color: '#64748b',
         fontFamily: 'Segoe UI, sans-serif',
       })
       .setOrigin(0.5);
+  }
+
+  private showResetConfirmationModal(screenWidth: number, screenHeight: number) {
+    const overlay = this.add.rectangle(
+      screenWidth / 2,
+      screenHeight / 2,
+      screenWidth,
+      screenHeight,
+      0x000000,
+      0.75
+    );
+
+    const boxWidth = 440;
+    const boxHeight = 250;
+    const modalBox = this.add.rectangle(
+      screenWidth / 2,
+      screenHeight / 2,
+      boxWidth,
+      boxHeight,
+      0x1a202c,
+      1
+    );
+    modalBox.setStrokeStyle(2, 0xe53e3e);
+
+    const title = this.add
+      .text(screenWidth / 2, screenHeight / 2 - 75, '⚠️ Limpar Todo o Progresso?', {
+        fontSize: '22px',
+        color: '#fc8181',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    const desc = this.add
+      .text(
+        screenWidth / 2,
+        screenHeight / 2 - 15,
+        'Isso apagará todas as fases concluídas,\nestrelas e Maze Coins acumuladas.\nVocê começará novamente da Fase 1.',
+        {
+          fontSize: '15px',
+          color: '#cbd5e1',
+          fontFamily: 'Segoe UI, sans-serif',
+          align: 'center',
+          lineSpacing: 6,
+        }
+      )
+      .setOrigin(0.5);
+
+    // Botão Cancelar
+    const cancelBtn = this.add
+      .rectangle(screenWidth / 2 - 100, screenHeight / 2 + 65, 140, 40, 0x334155, 1)
+      .setInteractive({ useHandCursor: true });
+
+    const cancelText = this.add
+      .text(screenWidth / 2 - 100, screenHeight / 2 + 65, 'Cancelar', {
+        fontSize: '15px',
+        color: '#ffffff',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    // Botão Confirmar Apagar
+    const confirmBtn = this.add
+      .rectangle(screenWidth / 2 + 100, screenHeight / 2 + 65, 140, 40, 0xc53030, 1)
+      .setInteractive({ useHandCursor: true });
+
+    const confirmText = this.add
+      .text(screenWidth / 2 + 100, screenHeight / 2 + 65, '🗑️ Apagar Tudo', {
+        fontSize: '15px',
+        color: '#ffffff',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    confirmBtn.on('pointerover', () => {
+      confirmBtn.setFillStyle(0xe53e3e);
+    });
+
+    confirmBtn.on('pointerout', () => {
+      confirmBtn.setFillStyle(0xc53030);
+    });
+
+    const modal = this.add.container(0, 0, [
+      overlay,
+      modalBox,
+      title,
+      desc,
+      cancelBtn,
+      cancelText,
+      confirmBtn,
+      confirmText,
+    ]);
+
+    cancelBtn.on('pointerdown', () => {
+      modal.destroy();
+    });
+
+    confirmBtn.on('pointerdown', () => {
+      SaveManager.resetAllData();
+      modal.destroy();
+      this.scene.restart();
+    });
   }
 
   private createMenuButton(
