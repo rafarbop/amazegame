@@ -88,32 +88,35 @@ export class GameScene extends Phaser.Scene {
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
     if (theme.id === 'marble') {
-      // Desenha múltiplas cerâmicas/porcelanatos divididos em grade 2x2 dentro de cada célula
+      // Fundo cerâmico marfim/porcelanato suave
+      floorGraphics.fillStyle(0xfaf8f5, 1);
+      floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
+
+      // Desenha grade 2x2 de cerâmicas por célula com rejunte cinza claro elegante
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const x = offsetX + c * this.cellSize;
           const y = offsetY + r * this.cellSize;
           const subSize = this.cellSize / 2;
 
-          // Sub-células (2x2 cerâmicas por célula)
           for (let sr = 0; sr < 2; sr++) {
             for (let sc = 0; sc < 2; sc++) {
               const sx = x + sc * subSize;
               const sy = y + sr * subSize;
-              floorGraphics.lineStyle(0.75, 0xcb5d8, 0.7);
+              floorGraphics.lineStyle(0.75, 0xd1d5db, 0.9);
               floorGraphics.strokeRect(sx, sy, subSize, subSize);
 
-              // Brilho cerâmico
-              floorGraphics.fillStyle(0xffffff, 0.2);
-              floorGraphics.fillRect(sx + 2, sy + 2, subSize * 0.35, subSize * 0.35);
+              // Brilho sutil de cerâmica polida
+              floorGraphics.fillStyle(0xffffff, 0.35);
+              floorGraphics.fillRect(sx + 2, sy + 2, subSize * 0.3, subSize * 0.3);
             }
           }
         }
       }
     }
 
-    // 3. Renderiza as Paredes (com espessura maior e tijolos detalhados se for marble)
-    const effectiveWallThickness = theme.id === 'marble' ? Math.max(7, Math.floor(this.wallThickness * 2.2)) : this.wallThickness;
+    // 3. Renderiza as Paredes
+    const effectiveWallThickness = theme.id === 'marble' ? Math.max(6, Math.floor(this.wallThickness * 1.8)) : this.wallThickness;
     const wallGraphics = this.add.graphics();
     wallGraphics.lineStyle(effectiveWallThickness, theme.wallColor, 1);
 
@@ -142,31 +145,30 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Textura detalhada de tijolos sobre as paredes no tema marble
+    // Linhas finas de argamassa entre os tijolos nas paredes (tema marble)
     if (theme.id === 'marble') {
-      wallGraphics.lineStyle(1.5, 0xfca5a5, 0.9); // Linhas de argamassa entre os tijolos
+      wallGraphics.lineStyle(1, 0xfecaca, 0.85);
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const cell = this.mazeData.cells[r][c];
           const x = offsetX + c * this.cellSize;
           const y = offsetY + r * this.cellSize;
 
-          // Desenha divisões de tijolos nas paredes ativas (2 a 3 tijolos aparentes)
           if (cell.top) {
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.33, y, x + this.cellSize * 0.33, y - effectiveWallThickness));
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.66, y, x + this.cellSize * 0.66, y - effectiveWallThickness));
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.33, y, x + this.cellSize * 0.33, y));
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.66, y, x + this.cellSize * 0.66, y));
           }
           if (cell.bottom) {
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.33, y + this.cellSize, x + this.cellSize * 0.33, y + this.cellSize + effectiveWallThickness));
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.66, y + this.cellSize, x + this.cellSize * 0.66, y + this.cellSize + effectiveWallThickness));
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.33, y + this.cellSize, x + this.cellSize * 0.33, y + this.cellSize));
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.66, y + this.cellSize, x + this.cellSize * 0.66, y + this.cellSize));
           }
           if (cell.left) {
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y + this.cellSize * 0.33, x - effectiveWallThickness, y + this.cellSize * 0.33));
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y + this.cellSize * 0.66, x - effectiveWallThickness, y + this.cellSize * 0.66));
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y + this.cellSize * 0.33, x, y + this.cellSize * 0.33));
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y + this.cellSize * 0.66, x, y + this.cellSize * 0.66));
           }
           if (cell.right) {
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize, y + this.cellSize * 0.33, x + this.cellSize + effectiveWallThickness, y + this.cellSize * 0.33));
-            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize, y + this.cellSize * 0.66, x + this.cellSize + effectiveWallThickness, y + this.cellSize * 0.66));
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize, y + this.cellSize * 0.33, x + this.cellSize, y + this.cellSize * 0.33));
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize, y + this.cellSize * 0.66, x + this.cellSize, y + this.cellSize * 0.66));
           }
         }
       }
