@@ -88,11 +88,11 @@ export class GameScene extends Phaser.Scene {
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
     if (theme.id === 'marble') {
-      // Fundo cerâmico bege/creme claro elegante
-      floorGraphics.fillStyle(0xf3f4f6, 1);
+      // Fundo cerâmico bege/creme clássico
+      floorGraphics.fillStyle(0xf4f1ea, 1);
       floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
-      // Desenha grade de cerâmicas (2x2 por célula) com rejunte bem definido e textura polida
+      // Desenha grade de cerâmicas detalhadas (2x2 por célula) com padrão hidráulico e rejunte nítido
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const x = offsetX + c * this.cellSize;
@@ -104,30 +104,33 @@ export class GameScene extends Phaser.Scene {
               const sx = x + sc * subSize;
               const sy = y + sr * subSize;
 
-              // Cor base da cerâmica com leve variação
+              // Tom alternado para cerâmica decorada
               const isAlternate = (r + c + sr + sc) % 2 === 0;
-              floorGraphics.fillStyle(isAlternate ? 0xe5e7eb : 0xf9fafb, 1);
+              floorGraphics.fillStyle(isAlternate ? 0xede8df : 0xf7f5f0, 1);
               floorGraphics.fillRect(sx, sy, subSize, subSize);
 
-              // Rejunte escuro/médio para contraste perfeito
-              floorGraphics.lineStyle(1, 0x9ca3af, 1);
-              floorGraphics.strokeRect(sx, sy, subSize, subSize);
+              // Borda interna geométrica (estilo azulejo hidráulico)
+              floorGraphics.lineStyle(0.8, 0xd1c7bd, 0.9);
+              floorGraphics.strokeRect(sx + 2, sy + 2, subSize - 4, subSize - 4);
 
-              // Reflexo de cerâmica esmaltada/polida
-              floorGraphics.fillStyle(0xffffff, 0.5);
-              floorGraphics.fillRect(sx + 2, sy + 2, subSize * 0.35, subSize * 0.35);
+              // Linha diagonal interna sutil
+              floorGraphics.lineStyle(0.6, 0xe2dad0, 0.7);
+              floorGraphics.strokeLineShape(new Phaser.Geom.Line(sx + 2, sy + 2, sx + subSize - 2, sy + subSize - 2));
+
+              // Rejunte externo
+              floorGraphics.lineStyle(1, 0xb5aca0, 1);
+              floorGraphics.strokeRect(sx, sy, subSize, subSize);
             }
           }
         }
       }
     }
 
-    // 3. Renderiza as Paredes
-    const effectiveWallThickness = theme.id === 'marble' ? Math.max(8, Math.floor(this.cellSize * 0.35)) : this.wallThickness;
+    // 3. Renderiza as Paredes (com espessura otimizada e tijolos refinados)
+    const effectiveWallThickness = theme.id === 'marble' ? Math.max(6, Math.floor(this.cellSize * 0.28)) : this.wallThickness;
     const wallGraphics = this.add.graphics();
 
     if (theme.id === 'marble') {
-      // Desenha tijolos aparentes com argamassa nítida
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const cell = this.mazeData.cells[r][c];
@@ -135,20 +138,17 @@ export class GameScene extends Phaser.Scene {
           const y = offsetY + r * this.cellSize;
           const halfT = effectiveWallThickness / 2;
 
-          // Função auxiliar para desenhar um segmento de parede como tijolos empilhados
           const drawBrickWallSegment = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
-            // Fundo do tijolo (vermelho tijolo)
-            wallGraphics.fillStyle(0xb91c1c, 1);
+            // Fundo do tijolo (vermelho terracota)
+            wallGraphics.fillStyle(0x991b1b, 1);
             wallGraphics.fillRect(bx, by, bw, bh);
 
-            // Linhas de rejunte/argamassa entre os tijolos
+            // Linhas de argamassa entre os tijolos
             wallGraphics.lineStyle(1, 0xfecaca, 0.9);
             if (isVertical) {
-              // Tijolos empilhados verticalmente
               wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx, by + bh * 0.33, bx + bw, by + bh * 0.33));
               wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx, by + bh * 0.66, bx + bw, by + bh * 0.66));
             } else {
-              // Tijolos dispostos horizontalmente
               wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx + bw * 0.33, by, bx + bw * 0.33, by + bh));
               wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx + bw * 0.66, by, bx + bw * 0.66, by + bh));
             }
