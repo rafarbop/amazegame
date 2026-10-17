@@ -35,33 +35,26 @@
   - ⭐️⭐️: $\le 1.40 \times D$
   - ⭐️: Completar a fase
 
-### 🗝️ Mundo 2: As Chaves Perdidas (Fases 16 a 30)
-- **Mecânica:** 1 a 3 chaves coloridas (Vermelha 🔴, Azul 🔵, Amarela 🟡) espalhadas em becos sem saída. Portões correspondentes trancando atalhos e a saída.
-- **🎒 Mochila / Inventário:** As chaves vão para a barra de inventário no HUD. O jogador visualiza quais chaves já possui para abrir os respectivos portões.
-- **Foco:** Rota de coleta eficiente.
-- **Critério de Estrelas:** Baseado na distância ótima total (Largada ➔ Chave 1 ➔ Chave 2 ➔ Saída).
+### 🗝️ Mundo 2: As Chaves Perdidas & Atalhos Verticais (Fases 16 a 30)
+- **Mecânica das Chaves:** 1 a 3 chaves coloridas (Vermelha 🔴, Azul 🔵, Amarela 🟡). Ao abrir uma porta, a chave é consumida/encaixada.
+- **🪜 Escadas de Mão:** Em fases selecionadas, escadas encostadas em muros permitem ao jogador pular para o corredor do outro lado, criando atalhos estratégicos vitais para 3 estrelas.
+- **🎒 Mochila / Inventário:** Exibe as chaves e itens da fase. Ao concluir a fase, itens sobressalentes na mochila são convertidos em **🪙 Moedas do Labirinto**!
+- **Critério de Estrelas:** Rota ótima de passos calculada (Largada ➔ Chaves ➔ Saída).
 
 ### 🕯️ Mundo 3: As Catacumbas Escuras (Fases 31 a 45)
-- **Mecânica:** **Névoa de Guerra (Fog of War)** + **Tocha Consumida por Tempo Real** (evita ficar parado indefinidamente). Se a tocha apagar completamente, o personagem adormece/apaga e perde a fase.
-- **🎒 Mochila / Itens Usáveis (Atalhos 1, 2, 3 ou clique no HUD):**
-  - 🛢️ **Frasco de Óleo:** Guarda na mochila e usa quando quiser para restaurar +10s / +15s de chama na tocha.
-  - 🕯️ **Lente de Foco:** Aumenta temporariamente o raio da visão no breu por 8 segundos.
-  - ⚡ **Clarão de Relâmpago:** Dispara um flash que ilumina instantaneamente todo o labirinto visível por 2 a 3 segundos (memorização rápida de rota).
-- **Calibragem do Tempo da Tocha:** 
-  $$\text{Tempo Base} = (\text{Passos Mínimos} \times 0.20\text{s}) \times \text{Fator de Exploração}(2.5\text{ a }3.0)$$
-  Itens adicionais de óleo posicionados estrategicamente em ramificações do labirinto.
-- **Critério de Estrelas:**
-  - ⭐️⭐️⭐️: Chegar à saída com $\ge 50\%$ de tocha restante.
-  - ⭐️⭐️: Chegar à saída com $20\%$ a $49\%$ de tocha restante.
-  - ⭐️: Chegar com a tocha quase no fim.
+- **Mecânica:** **Névoa de Guerra (Fog of War)** + **Tocha Consumida por Tempo Real**. Se a tocha apagar, o personagem adormece e a fase reinicia.
+- **🎒 Itens Consumíveis de Iluminação:**
+  - 🛢️ **Frasco de Óleo:** Restaura +10s / +15s de tocha.
+  - 🕯️ **Lente de Foco:** Dobra o raio de visão na escuridão por 8s.
+  - ⚡ **Orbe do Trovão:** Clarão relâmpago de 2 a 3 segundos revelando o labirinto inteiro para memorização.
+- **🎈 Balão Mágico (Raro):** Permite flutuar por cima das paredes e voar livremente por 3 segundos!
 
 ### ⚙️ Mundo 4: O Labirinto Vivo & Mecanismos Pesados (Fases 46 a 60)
 - **Mecânica das Placas de Pressão:**
-  - *Placas com Trava (Fases 46-52):* Pisar uma vez altera e trava paredes móveis pelo mapa.
-  - *Placas Ponderadas / Contínuas (Fases 53-60):* Só continuam ativadas enquanto houver peso sobre elas.
-- **🪨 Pedras Antigas / Pesos:** Espalhadas pelo labirinto. O jogador pode carregar na mochila e colocar em cima da placa para mantê-la pressionada (e retirar de volta se precisar mover para outro quebra-cabeça).
-- **Consumo de Chaves (Mundo 2+):** Ao abrir um portão trancado, a respectiva chave é consumida/encaixada na fechadura permanentemente.
-- **Critério de Estrelas:** Coletar a gema secreta da fase + alcançar a saída com resolução lógica.
+  - *Placas com Trava:* Pisar uma vez altera e trava paredes móveis pelo mapa.
+  - *Placas Ponderadas / Contínuas:* Exigem peso contínuo.
+- **🪨 Blocos de Pedra Rúnica:** Espalhados pelo mapa. O jogador pode carregar na mochila, posicionar sobre a placa para manter a porta aberta e recolher se precisar mover para outro puzzle.
+- **🪙 Economia & Loja:** Moedas do Labirinto acumuladas no Modo Aventura desbloqueiam skins de personagens, rastros visuais e temas gráficos no Menu Principal.
 
 ---
 
