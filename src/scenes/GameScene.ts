@@ -13,6 +13,7 @@ export class GameScene extends Phaser.Scene {
   private playerPos = { x: 0, y: 0 };
   private playerGraphics!: Phaser.GameObjects.Arc;
   private playerAura!: Phaser.GameObjects.Arc;
+  private playerEmoji!: Phaser.GameObjects.Text;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: {
     W: Phaser.Input.Keyboard.Key;
@@ -144,6 +145,21 @@ export class GameScene extends Phaser.Scene {
       skin.color
     );
     this.playerGraphics.setStrokeStyle(1.5, 0xffffff, 0.8);
+
+    const skinIcons: Record<string, string> = {
+      cyan: '💎',
+      ruby: '🔥',
+      gold: '✨',
+      amethyst: '🔮',
+      emerald: '🍀',
+    };
+    const emoji = skinIcons[skin.id] || '🔮';
+
+    this.playerEmoji = this.add
+      .text(playerPixelX, playerPixelY + 1, emoji, {
+        fontSize: `${Math.floor(this.cellSize * 0.5)}px`,
+      })
+      .setOrigin(0.5);
 
     // 6. Controles
     if (this.input.keyboard) {
@@ -439,7 +455,7 @@ export class GameScene extends Phaser.Scene {
       const targetPixelY = offsetY + this.playerPos.y * this.cellSize + this.cellSize / 2;
 
       this.tweens.add({
-        targets: [this.playerGraphics, this.playerAura],
+        targets: [this.playerGraphics, this.playerAura, this.playerEmoji],
         x: targetPixelX,
         y: targetPixelY,
         duration: 85,
