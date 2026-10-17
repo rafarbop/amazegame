@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { generateMaze, MazeData, CellType } from '../maze';
+import { generateFineMaze, FineMazeData } from '../maze';
 
 export class GameScene extends Phaser.Scene {
-  private mazeData!: MazeData;
-  private cellSize: number = 28;
+  private mazeData!: FineMazeData;
+  private cellSize: number = 24;
+  private wallThickness: number = 3;
   private playerPos = { x: 0, y: 0 };
   private playerGraphics!: Phaser.GameObjects.Arc;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -14,8 +15,8 @@ export class GameScene extends Phaser.Scene {
     D: Phaser.Input.Keyboard.Key;
   };
   private canMove: boolean = true;
-  private isGameActive: boolean = false; // Só inicia ao clicar em "Estou pronto!"
-  private moveDelay: number = 140; // ms de delay entre passos contínuos
+  private isGameActive: boolean = false;
+  private moveDelay: number = 130;
   private hasWon: boolean = false;
 
   // Estatísticas / HUD
@@ -24,6 +25,7 @@ export class GameScene extends Phaser.Scene {
   private timerEvent?: Phaser.Time.TimerEvent;
   private timerText!: Phaser.GameObjects.Text;
   private stepsText!: Phaser.GameObjects.Text;
+  private starsText!: Phaser.GameObjects.Text;
 
   constructor() {
     super('GameScene');
@@ -39,17 +41,17 @@ export class GameScene extends Phaser.Scene {
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
 
-    // Dimensões do labirinto
-    const mazeRows = 21;
-    const mazeCols = 25;
-    this.mazeData = generateMaze(mazeRows, mazeCols);
+    // Dimensões do labirinto (com paredes finas, cabe muito mais células com folga!)
+    const mazeRows = 16;
+    const mazeCols = 22;
+    this.mazeData = generateFineMaze(mazeRows, mazeCols);
 
     // Reserva 70px no topo para o HUD
     const hudHeight = 70;
-    const availableHeight = screenHeight - hudHeight - 20;
+    const availableHeight = screenHeight - hudHeight - 30;
 
     this.cellSize = Math.min(
-      Math.floor((screenWidth - 40) / this.mazeData.cols),
+      Math.floor((screenWidth - 50) / this.mazeData.cols),
       Math.floor(availableHeight / this.mazeData.rows)
     );
 
@@ -61,30 +63,47 @@ export class GameScene extends Phaser.Scene {
     this.data.set('offsetX', offsetX);
     this.data.set('offsetY', offsetY);
 
-    // 1. Cria a barra do HUD no topo
+    // 1. Cria a barra de HUD no topo
     this.createHUD(screenWidth, hudHeight);
 
-    // 2. Renderiza o labirinto
-    const graphics = this.add.graphics();
+    // 2. Renderiza o chão do labirinto
+    const floorGraphics = this.add.graphics();
+    floorGraphics.fillStyle(0x13171f, 1);
+    floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
+
+    // 3. Renderiza as Paredes Finas com elegância
+    const wallGraphics = this.add.graphics();
+    wallGraphics.lineStyle(this.wallThickness, 0x4a5568, 1);
+
     for (let r = 0; r < this.mazeData.rows; r++) {
       for (let c = 0; c < this.mazeData.cols; c++) {
+        const cell = this.mazeData.cells[r][c];
         const x = offsetX + c * this.cellSize;
         const y = offsetY + r * this.cellSize;
 
-        if (this.mazeData.grid[r][c] === CellType.WALL) {
-          graphics.fillStyle(0x272f3d, 1); // Parede escura elegante
-          graphics.fillRect(x, y, this.cellSize, this.cellSize);
-        } else {
-          graphics.fillStyle(0x13171f, 1); // Caminho
-          graphics.fillRect(x, y, this.cellSize, this.cellSize);
+        // Linha superior
+        if (cell.top) {
+          wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y, x + this.cellSize, y));
+        }
+        // Linha direita
+        if (cell.right) {
+          wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize, y, x + this.cellSize, y + this.cellSize));
+        }
+        // Linha inferior
+        if (cell.bottom) {
+          wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y + this.cellSize, x + this.cellSize, y + this.cellSize));
+        }
+        // Linha esquerda
+        if (cell.left) {
+          wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y, x, y + this.cellSize));
         }
       }
     }
 
-    // 3. Marcador de Saída (canto superior direito) em verde pulsante
+    // 4. Marcador de Saída (canto superior direito)
     const endPixelX = offsetX + this.mazeData.endX * this.cellSize + this.cellSize / 2;
     const endPixelY = offsetY + this.mazeData.endY * this.cellSize + this.cellSize / 2;
-    const exitMarker = this.add.circle(endPixelX, endPixelY, this.cellSize * 0.38, 0x48bb78);
+    const exitMarker = this.add.circle(endPixelX, endPixelY, this.cellSize * 0.35, 0x48bb78);
     this.tweens.add({
       targets: exitMarker,
       scale: 1.25,
@@ -93,7 +112,7 @@ export class GameScene extends Phaser.Scene {
       duration: 600,
     });
 
-    // 4. Jogador (canto inferior esquerdo)
+    // 5. Jogador (canto inferior esquerdo)
     this.playerPos = { x: this.mazeData.startX, y: this.mazeData.startY };
     const playerPixelX = offsetX + this.playerPos.x * this.cellSize + this.cellSize / 2;
     const playerPixelY = offsetY + this.playerPos.y * this.cellSize + this.cellSize / 2;
@@ -101,11 +120,11 @@ export class GameScene extends Phaser.Scene {
     this.playerGraphics = this.add.circle(
       playerPixelX,
       playerPixelY,
-      this.cellSize * 0.35,
-      0x38b2ac // Ciano vibrante
+      this.cellSize * 0.32,
+      0x38b2ac
     );
 
-    // 5. Configuração de Controles (Setas e WASD)
+    // 6. Controles
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
       this.wasd = this.input.keyboard.addKeys({
@@ -116,120 +135,8 @@ export class GameScene extends Phaser.Scene {
       }) as typeof this.wasd;
     }
 
-    // 6. Modal / Pop-up inicial: "Pronto para se perder?"
+    // 7. Modal inicial
     this.showReadyModal(screenWidth, screenHeight);
-  }
-
-  private showReadyModal(screenWidth: number, screenHeight: number) {
-    // Fundo semitransparente escurecido
-    const overlay = this.add.rectangle(
-      screenWidth / 2,
-      screenHeight / 2,
-      screenWidth,
-      screenHeight,
-      0x000000,
-      0.72
-    );
-
-    const boxWidth = 460;
-    const boxHeight = 270;
-    const modalBox = this.add.rectangle(
-      screenWidth / 2,
-      screenHeight / 2,
-      boxWidth,
-      boxHeight,
-      0x1a202c,
-      1
-    );
-    modalBox.setStrokeStyle(3, 0x38b2ac);
-
-    const title = this.add
-      .text(screenWidth / 2, screenHeight / 2 - 80, '🌀 Pronto para se perder?', {
-        fontSize: '26px',
-        color: '#38b2ac',
-        fontFamily: 'Segoe UI, sans-serif',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-
-    const subtitle = this.add
-      .text(
-        screenWidth / 2,
-        screenHeight / 2 - 20,
-        '...ou quem sabe se achar na saída?\nO cronômetro começará assim que você clicar abaixo!',
-        {
-          fontSize: '15px',
-          color: '#cbd5e1',
-          fontFamily: 'Segoe UI, sans-serif',
-          align: 'center',
-          lineSpacing: 6,
-        }
-      )
-      .setOrigin(0.5);
-
-    // Botão interativo
-    const btnWidth = 230;
-    const btnHeight = 44;
-    const startBtn = this.add
-      .rectangle(screenWidth / 2, screenHeight / 2 + 65, btnWidth, btnHeight, 0x319795, 1)
-      .setInteractive({ useHandCursor: true });
-
-    const startBtnText = this.add
-      .text(screenWidth / 2, screenHeight / 2 + 65, '🧭 Encontrar o Caminho!', {
-        fontSize: '16px',
-        color: '#ffffff',
-        fontFamily: 'Segoe UI, sans-serif',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-
-    startBtn.on('pointerover', () => {
-      startBtn.setFillStyle(0x38b2ac);
-      startBtn.setScale(1.04);
-      startBtnText.setScale(1.04);
-    });
-
-    startBtn.on('pointerout', () => {
-      startBtn.setFillStyle(0x319795);
-      startBtn.setScale(1);
-      startBtnText.setScale(1);
-    });
-
-    const readyContainer = this.add.container(0, 0, [
-      overlay,
-      modalBox,
-      title,
-      subtitle,
-      startBtn,
-      startBtnText,
-    ]);
-
-    startBtn.on('pointerdown', () => {
-      // Transição de fade suave e destruição do modal inicial
-      this.tweens.add({
-        targets: readyContainer,
-        alpha: 0,
-        duration: 200,
-        onComplete: () => {
-          readyContainer.destroy();
-          this.startGameSession();
-        },
-      });
-    });
-  }
-
-  private startGameSession() {
-    this.isGameActive = true;
-    this.timerEvent = this.time.addEvent({
-      delay: 1000,
-      callback: () => {
-        if (!this.hasWon && this.isGameActive) {
-          this.elapsedTime++;
-          this.updateHUDText();
-        }
-      },
-      loop: true,
-    });
   }
 
   private createHUD(screenWidth: number, hudHeight: number) {
@@ -240,26 +147,34 @@ export class GameScene extends Phaser.Scene {
     hudBg.strokeLineShape(new Phaser.Geom.Line(0, hudHeight, screenWidth, hudHeight));
 
     // Cronômetro
-    this.timerText = this.add.text(30, 24, '⏱️ Tempo: 00:00', {
-      fontSize: '18px',
+    this.timerText = this.add.text(25, 24, '⏱️ 00:00', {
+      fontSize: '17px',
       color: '#cbd5e1',
       fontFamily: 'Segoe UI, sans-serif',
       fontStyle: 'bold',
     });
 
-    // Passos
-    this.stepsText = this.add.text(260, 24, '👣 Passos: 0', {
-      fontSize: '18px',
+    // Passos vs Rota Ótima
+    this.stepsText = this.add.text(140, 24, `👣 Passos: 0 / ${this.mazeData.optimalSteps} (Ótimo)`, {
+      fontSize: '17px',
       color: '#cbd5e1',
       fontFamily: 'Segoe UI, sans-serif',
       fontStyle: 'bold',
     });
 
-    // Botão "Novo Labirinto" interativo no HUD
+    // Indicador dinâmico de Estrelas
+    this.starsText = this.add.text(410, 24, '⭐️⭐️⭐️', {
+      fontSize: '17px',
+      color: '#ecc94b',
+      fontFamily: 'Segoe UI, sans-serif',
+      fontStyle: 'bold',
+    });
+
+    // Botão "Novo Labirinto"
     const btnX = screenWidth - 110;
     const btnY = 35;
-    const btnWidth = 160;
-    const btnHeight = 38;
+    const btnWidth = 150;
+    const btnHeight = 36;
 
     const btnBg = this.add
       .rectangle(btnX, btnY, btnWidth, btnHeight, 0x3182ce, 1)
@@ -291,17 +206,145 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  private calculateCurrentStars(): number {
+    const opt = this.mazeData.optimalSteps;
+    // Tolerância: até 1.10x nos médios ou 1.05x nos grandes
+    const threeStarLimit = Math.floor(opt * 1.10);
+    const twoStarLimit = Math.floor(opt * 1.40);
+
+    if (this.steps <= threeStarLimit) return 3;
+    if (this.steps <= twoStarLimit) return 2;
+    return 1;
+  }
+
+  private updateHUDText() {
+    this.timerText.setText(`⏱️ ${this.formatTime(this.elapsedTime)}`);
+    this.stepsText.setText(`👣 Passos: ${this.steps} / ${this.mazeData.optimalSteps} (Ótimo)`);
+
+    const stars = this.calculateCurrentStars();
+    if (stars === 3) {
+      this.starsText.setText('⭐️⭐️⭐️');
+    } else if (stars === 2) {
+      this.starsText.setText('⭐️⭐️');
+    } else {
+      this.starsText.setText('⭐️');
+    }
+  }
+
+  private showReadyModal(screenWidth: number, screenHeight: number) {
+    const overlay = this.add.rectangle(
+      screenWidth / 2,
+      screenHeight / 2,
+      screenWidth,
+      screenHeight,
+      0x000000,
+      0.72
+    );
+
+    const boxWidth = 480;
+    const boxHeight = 280;
+    const modalBox = this.add.rectangle(
+      screenWidth / 2,
+      screenHeight / 2,
+      boxWidth,
+      boxHeight,
+      0x1a202c,
+      1
+    );
+    modalBox.setStrokeStyle(3, 0x38b2ac);
+
+    const title = this.add
+      .text(screenWidth / 2, screenHeight / 2 - 85, '🌀 Pronto para se perder?', {
+        fontSize: '26px',
+        color: '#38b2ac',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    const threeStarLimit = Math.floor(this.mazeData.optimalSteps * 1.10);
+    const subtitle = this.add
+      .text(
+        screenWidth / 2,
+        screenHeight / 2 - 20,
+        `...ou quem sabe se achar na saída?\n\n🎯 Rota Ótima Calculada: ${this.mazeData.optimalSteps} passos\n⭐️⭐️⭐️ 3 Estrelas se concluir em até ${threeStarLimit} passos!`,
+        {
+          fontSize: '15px',
+          color: '#cbd5e1',
+          fontFamily: 'Segoe UI, sans-serif',
+          align: 'center',
+          lineSpacing: 6,
+        }
+      )
+      .setOrigin(0.5);
+
+    const startBtn = this.add
+      .rectangle(screenWidth / 2, screenHeight / 2 + 75, 230, 44, 0x319795, 1)
+      .setInteractive({ useHandCursor: true });
+
+    const startBtnText = this.add
+      .text(screenWidth / 2, screenHeight / 2 + 75, '🧭 Encontrar o Caminho!', {
+        fontSize: '16px',
+        color: '#ffffff',
+        fontFamily: 'Segoe UI, sans-serif',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    startBtn.on('pointerover', () => {
+      startBtn.setFillStyle(0x38b2ac);
+      startBtn.setScale(1.04);
+      startBtnText.setScale(1.04);
+    });
+
+    startBtn.on('pointerout', () => {
+      startBtn.setFillStyle(0x319795);
+      startBtn.setScale(1);
+      startBtnText.setScale(1);
+    });
+
+    const readyContainer = this.add.container(0, 0, [
+      overlay,
+      modalBox,
+      title,
+      subtitle,
+      startBtn,
+      startBtnText,
+    ]);
+
+    startBtn.on('pointerdown', () => {
+      this.tweens.add({
+        targets: readyContainer,
+        alpha: 0,
+        duration: 200,
+        onComplete: () => {
+          readyContainer.destroy();
+          this.startGameSession();
+        },
+      });
+    });
+  }
+
+  private startGameSession() {
+    this.isGameActive = true;
+    this.timerEvent = this.time.addEvent({
+      delay: 1000,
+      callback: () => {
+        if (!this.hasWon && this.isGameActive) {
+          this.elapsedTime++;
+          this.updateHUDText();
+        }
+      },
+      loop: true,
+    });
+  }
+
   private formatTime(totalSeconds: number): string {
     const mins = Math.floor(totalSeconds / 60);
     const secs = totalSeconds % 60;
     const strMins = mins < 10 ? `0${mins}` : `${mins}`;
     const strSecs = secs < 10 ? `0${secs}` : `${secs}`;
     return `${strMins}:${strSecs}`;
-  }
-
-  private updateHUDText() {
-    this.timerText.setText(`⏱️ Tempo: ${this.formatTime(this.elapsedTime)}`);
-    this.stepsText.setText(`👣 Passos: ${this.steps}`);
   }
 
   update() {
@@ -326,16 +369,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   private tryMove(dx: number, dy: number) {
+    const currentCell = this.mazeData.cells[this.playerPos.y][this.playerPos.x];
+
+    // Checa colisão com paredes finas da célula atual
+    if (dx === -1 && currentCell.left) return; // Parede à esquerda
+    if (dx === 1 && currentCell.right) return; // Parede à direita
+    if (dy === -1 && currentCell.top) return; // Parede acima
+    if (dy === 1 && currentCell.bottom) return; // Parede abaixo
+
     const nextX = this.playerPos.x + dx;
     const nextY = this.playerPos.y + dy;
 
-    if (
-      nextY >= 0 &&
-      nextY < this.mazeData.rows &&
-      nextX >= 0 &&
-      nextX < this.mazeData.cols &&
-      this.mazeData.grid[nextY][nextX] === CellType.PATH
-    ) {
+    if (nextX >= 0 && nextX < this.mazeData.cols && nextY >= 0 && nextY < this.mazeData.rows) {
       this.playerPos.x = nextX;
       this.playerPos.y = nextY;
       this.steps++;
@@ -350,7 +395,7 @@ export class GameScene extends Phaser.Scene {
         targets: this.playerGraphics,
         x: targetPixelX,
         y: targetPixelY,
-        duration: 90,
+        duration: 85,
         ease: 'Linear',
       });
 
@@ -372,22 +417,23 @@ export class GameScene extends Phaser.Scene {
       this.timerEvent.destroy();
     }
 
+    const finalStars = this.calculateCurrentStars();
+    const starString = '⭐️'.repeat(finalStars);
+
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
 
-    // Overlay escurecido
     const overlay = this.add.rectangle(
       screenWidth / 2,
       screenHeight / 2,
       screenWidth,
       screenHeight,
       0x000000,
-      0.7
+      0.75
     );
 
-    // Caixa de diálogo modal estilizada
-    const boxWidth = 420;
-    const boxHeight = 260;
+    const boxWidth = 440;
+    const boxHeight = 290;
     const modalBox = this.add.rectangle(
       screenWidth / 2,
       screenHeight / 2,
@@ -399,7 +445,7 @@ export class GameScene extends Phaser.Scene {
     modalBox.setStrokeStyle(3, 0x48bb78);
 
     const title = this.add
-      .text(screenWidth / 2, screenHeight / 2 - 80, '🎉 Você Se Achou!', {
+      .text(screenWidth / 2, screenHeight / 2 - 95, '🎉 Você Se Achou!', {
         fontSize: '28px',
         color: '#48bb78',
         fontFamily: 'Segoe UI, sans-serif',
@@ -407,13 +453,19 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    const starsDisplay = this.add
+      .text(screenWidth / 2, screenHeight / 2 - 55, starString, {
+        fontSize: '28px',
+      })
+      .setOrigin(0.5);
+
     const statsInfo = this.add
       .text(
         screenWidth / 2,
-        screenHeight / 2 - 15,
-        `⏱️ Tempo Total: ${this.formatTime(this.elapsedTime)}\n👣 Passos Dados: ${this.steps}`,
+        screenHeight / 2 + 5,
+        `👣 Seus Passos: ${this.steps} (Ótimo: ${this.mazeData.optimalSteps})\n⏱️ Tempo Total: ${this.formatTime(this.elapsedTime)}`,
         {
-          fontSize: '18px',
+          fontSize: '17px',
           color: '#e2e8f0',
           fontFamily: 'Segoe UI, sans-serif',
           align: 'center',
@@ -422,13 +474,12 @@ export class GameScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    // Botão de Jogar Novamente
     const playAgainBtn = this.add
-      .rectangle(screenWidth / 2, screenHeight / 2 + 70, 200, 44, 0x38a169, 1)
+      .rectangle(screenWidth / 2, screenHeight / 2 + 85, 210, 44, 0x38a169, 1)
       .setInteractive({ useHandCursor: true });
 
     const playAgainText = this.add
-      .text(screenWidth / 2, screenHeight / 2 + 70, 'Jogar Novamente ➔', {
+      .text(screenWidth / 2, screenHeight / 2 + 85, 'Novo Labirinto ➔', {
         fontSize: '16px',
         color: '#ffffff',
         fontFamily: 'Segoe UI, sans-serif',
@@ -456,6 +507,7 @@ export class GameScene extends Phaser.Scene {
       overlay,
       modalBox,
       title,
+      starsDisplay,
       statsInfo,
       playAgainBtn,
       playAgainText,

@@ -61,9 +61,11 @@
 ## 🛣️ 4. Roadmap de Execução Passo a Passo
 
 - [x] **Fase 1: Fundação** (Vite + Phaser + DFS + HUD com Cronômetro e Passos + Pop-up inicial + Vitest com 100% solvability).
-- [ ] **Fase 2: Motor de Paredes Finas & Cálculo de Rota Ótima (BFS)**
-  - Migrar gerador para células com arestas finas (`Cell` com paredes `N, S, E, W`).
-  - Integrar cálculo em tempo real do $D$ ótimo no HUD com a lógica de 3 estrelas.
+- [x] **Fase 2: Motor de Paredes Finas & Cálculo de Rota Ótima (BFS)**
+  - Migração completa do gerador para células com arestas finas (`top`, `right`, `bottom`, `left`).
+  - Cálculo automático em tempo real da rota ótima via BFS (`optimalSteps`).
+  - HUD atualizado com `Passos: X / Ótimo` e cálculo dinâmico de ⭐️⭐️⭐️ em tempo real.
+  - Testes unitários com Vitest atualizados e validados (100% de consistência de paredes e solucionabilidade).
 - [ ] **Fase 3: Menu Principal & Seletor de Fases**
   - Tela inicial com os 2 Modos: 🏰 Aventura e ♾️ Túnel Infinito.
   - Grid de seleção de fases com exibição das estrelas conquistadas (`localStorage`).
@@ -81,4 +83,6 @@
 - Adicionado HUD com tempo, passos e pop-up inicial com trocadilho ("Pronto para se perder?").
 - **Decisão Arquitetural:** Adoção de paredes finas universais para todos os modos.
 - **Definição de Modos:** 2 modos principais (Aventura com 4 mundos x 15 fases e Modo Contínuo/Infinito).
-- **Design de Estrelas:** Proporção dinâmica nos Mundos 1 e 2 ($1.05\times$ a $1.10\times$ para 3 estrelas) e combustível de tocha balanceado proceduralmente no Mundo 3.
+- **Design de Estrelas & Economia:** Proporção dinâmica para 3 estrelas, conversão de itens restantes em Maze Coins e loja de cosméticos.
+- **Itens Místicos:** Brasa Primordial, Olho de Hórus, Orbe do Trovão, Asas de Pégaso, Nuvem Sagrada e Pedra Rúnica.
+- **Entrega da Fase 2:** Implementado motor de paredes finas, cálculo BFS do menor caminho exibido no HUD e avaliação das estrelas ao vivo.

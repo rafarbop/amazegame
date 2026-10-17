@@ -1,89 +1,64 @@
 import { describe, it, expect } from 'vitest';
-import { generateMaze, CellType, MazeData } from './maze';
+import { generateFineMaze, calculateShortestPath } from './maze';
 
-/**
- * Função auxiliar que resolve o labirinto usando BFS (Busca em Largura).
- * Retorna true se houver um caminho válido da largada até a saída.
- */
-function isMazeSolvable(maze: MazeData): boolean {
-  const { grid, rows, cols, startX, startY, endX, endY } = maze;
-  const visited: boolean[][] = Array.from({ length: rows }, () => Array(cols).fill(false));
-  const queue: [number, number][] = [[startX, startY]];
-  visited[startY][startX] = true;
-
-  const directions = [
-    [0, -1], // Cima
-    [0, 1],  // Baixo
-    [-1, 0], // Esquerda
-    [1, 0],  // Direita
-  ];
-
-  while (queue.length > 0) {
-    const [currX, currY] = queue.shift()!;
-
-    if (currX === endX && currY === endY) {
-      return true; // Encontrou a saída!
-    }
-
-    for (const [dx, dy] of directions) {
-      const nx = currX + dx;
-      const ny = currY + dy;
-
-      if (
-        nx >= 0 &&
-        nx < cols &&
-        ny >= 0 &&
-        ny < rows &&
-        !visited[ny][nx] &&
-        grid[ny][nx] === CellType.PATH
-      ) {
-        visited[ny][nx] = true;
-        queue.push([nx, ny]);
-      }
-    }
-  }
-
-  return false;
-}
-
-describe('Geração de Labirintos (Maze Generator)', () => {
-  it('deve gerar labirinto com dimensões ímpares corretas', () => {
-    const maze = generateMaze(20, 24);
-    // Deve ajustar para números ímpares para o algoritmo funcionar
-    expect(maze.rows).toBe(21);
-    expect(maze.cols).toBe(25);
-    expect(maze.grid.length).toBe(21);
-    expect(maze.grid[0].length).toBe(25);
+describe('Motor de Paredes Finas (Fine-Wall Maze Generator)', () => {
+  it('deve gerar grade com todas as células indexadas corretamente', () => {
+    const maze = generateFineMaze(12, 16);
+    expect(maze.rows).toBe(12);
+    expect(maze.cols).toBe(16);
+    expect(maze.cells.length).toBe(12);
+    expect(maze.cells[0].length).toBe(16);
   });
 
-  it('deve ter posições de largada e saída válidas (caminhos livres)', () => {
-    const maze = generateMaze(21, 25);
-    expect(maze.grid[maze.startY][maze.startX]).toBe(CellType.PATH);
-    expect(maze.grid[maze.endY][maze.endX]).toBe(CellType.PATH);
-  });
-
-  it('deve ter bordas externas completamente seladas por paredes', () => {
-    const maze = generateMaze(15, 15);
+  it('deve selar as bordas externas do mapa', () => {
+    const maze = generateFineMaze(10, 10);
 
     // Borda superior e inferior
     for (let c = 0; c < maze.cols; c++) {
-      expect(maze.grid[0][c]).toBe(CellType.WALL);
-      expect(maze.grid[maze.rows - 1][c]).toBe(CellType.WALL);
+      expect(maze.cells[0][c].top).toBe(true);
+      expect(maze.cells[maze.rows - 1][c].bottom).toBe(true);
     }
 
     // Borda esquerda e direita
     for (let r = 0; r < maze.rows; r++) {
-      expect(maze.grid[r][0]).toBe(CellType.WALL);
-      expect(maze.grid[r][maze.cols - 1]).toBe(CellType.WALL);
+      expect(maze.cells[r][0].left).toBe(true);
+      expect(maze.cells[r][maze.cols - 1].right).toBe(true);
     }
   });
 
-  it('deve garantir que o labirinto é sempre solucionável (caminho existe entre início e fim)', () => {
-    // Testa 50 labirintos aleatórios seguidos para garantir consistência procedural
+  it('deve manter consistência de paredes entre células vizinhas', () => {
+    const maze = generateFineMaze(10, 10);
+
+    for (let r = 0; r < maze.rows; r++) {
+      for (let c = 0; c < maze.cols; c++) {
+        // Se a célula tem parede à direita, o vizinho da direita deve ter parede à esquerda
+        if (c < maze.cols - 1) {
+          expect(maze.cells[r][c].right).toBe(maze.cells[r][c + 1].left);
+        }
+        // Se a célula tem parede embaixo, o vizinho de baixo deve ter parede em cima
+        if (r < maze.rows - 1) {
+          expect(maze.cells[r][c].bottom).toBe(maze.cells[r + 1][c].top);
+        }
+      }
+    }
+  });
+
+  it('deve garantir que 100% dos labirintos gerados têm caminho viável (BFS > 0)', () => {
     for (let i = 0; i < 50; i++) {
-      const maze = generateMaze(21, 25);
-      const solvable = isMazeSolvable(maze);
-      expect(solvable).toBe(true);
+      const maze = generateFineMaze(14, 18);
+      expect(maze.optimalSteps).toBeGreaterThan(0);
+
+      // Distância mínima tem que ser calculada com sucesso
+      const dist = calculateShortestPath(
+        maze.cells,
+        maze.rows,
+        maze.cols,
+        maze.startX,
+        maze.startY,
+        maze.endX,
+        maze.endY
+      );
+      expect(dist).toBe(maze.optimalSteps);
     }
   });
 });

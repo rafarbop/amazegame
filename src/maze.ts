@@ -1,96 +1,150 @@
-export enum CellType {
-  WALL = 1,
-  PATH = 0,
+export interface Cell {
+  x: number;
+  y: number;
+  // true significa que existe parede naquela borda da célula
+  top: boolean;
+  right: boolean;
+  bottom: boolean;
+  left: boolean;
 }
 
-export interface MazeData {
-  grid: CellType[][];
+export interface FineMazeData {
   rows: number;
   cols: number;
+  cells: Cell[][];
   startX: number;
   startY: number;
   endX: number;
   endY: number;
+  optimalSteps: number; // Distância mínima calculada via BFS
 }
 
 /**
- * Gera um labirinto usando o algoritmo Randomized DFS (Recursive Backtracker).
- * Garante que existe pelo menos um caminho (sem ilhas inacessíveis) e gera becos sem saída.
+ * Gera um labirinto em grade celular com paredes finas usando DFS (Recursive Backtracker).
+ * Toda célula é um espaço andável e as paredes são as 4 arestas.
  */
-export function generateMaze(rows: number, cols: number): MazeData {
-  // Garantir dimensões ímpares para o algoritmo de paredes/caminhos
-  const actualRows = rows % 2 === 0 ? rows + 1 : rows;
-  const actualCols = cols % 2 === 0 ? cols + 1 : cols;
-
-  // Inicializa tudo com paredes (1)
-  const grid: CellType[][] = Array.from({ length: actualRows }, () =>
-    Array(actualCols).fill(CellType.WALL)
+export function generateFineMaze(rows: number, cols: number): FineMazeData {
+  // Inicializa cada célula com 4 paredes levantadas
+  const cells: Cell[][] = Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: cols }, (_, c) => ({
+      x: c,
+      y: r,
+      top: true,
+      right: true,
+      bottom: true,
+      left: true,
+    }))
   );
 
-  // Ponto inicial: canto inferior esquerdo (em coordenadas de caminho)
-  const startX = 1;
-  const startY = actualRows - 2;
+  const visited: boolean[][] = Array.from({ length: rows }, () =>
+    Array(cols).fill(false)
+  );
 
-  // Ponto de saída: canto superior direito
-  const endX = actualCols - 2;
-  const endY = 1;
+  const startX = 0;
+  const startY = rows - 1; // Canto inferior esquerdo
+  const endX = cols - 1;
+  const endY = 0; // Canto superior direito
 
-  // DFS com pilha iterativa para evitar estouro de pilha em labirintos grandes
   const stack: [number, number][] = [];
-  grid[startY][startX] = CellType.PATH;
+  visited[startY][startX] = true;
   stack.push([startX, startY]);
 
-  const directions: [number, number][] = [
-    [0, -2], // Cima
-    [0, 2],  // Baixo
-    [-2, 0], // Esquerda
-    [2, 0],  // Direita
+  const directions: { dx: number; dy: number; wall: 'top' | 'right' | 'bottom' | 'left'; oppWall: 'top' | 'right' | 'bottom' | 'left' }[] = [
+    { dx: 0, dy: -1, wall: 'top', oppWall: 'bottom' },
+    { dx: 1, dy: 0, wall: 'right', oppWall: 'left' },
+    { dx: 0, dy: 1, wall: 'bottom', oppWall: 'top' },
+    { dx: -1, dy: 0, wall: 'left', oppWall: 'right' },
   ];
 
   while (stack.length > 0) {
-    const [currentX, currentY] = stack[stack.length - 1];
+    const [cx, cy] = stack[stack.length - 1];
 
-    // Embaralha as 4 direções
-    const shuffledDirs = [...directions].sort(() => Math.random() - 0.5);
-    let carved = false;
+    // Embaralha as direções
+    const shuffled = [...directions].sort(() => Math.random() - 0.5);
+    let moved = false;
 
-    for (const [dx, dy] of shuffledDirs) {
-      const nextX = currentX + dx;
-      const nextY = currentY + dy;
+    for (const dir of shuffled) {
+      const nx = cx + dir.dx;
+      const ny = cy + dir.dy;
 
-      // Verifica se o vizinho a 2 passos está dentro dos limites e ainda é parede
-      if (
-        nextX > 0 &&
-        nextX < actualCols - 1 &&
-        nextY > 0 &&
-        nextY < actualRows - 1 &&
-        grid[nextY][nextX] === CellType.WALL
-      ) {
-        // Quebra a parede intermediária e abre o vizinho
-        grid[currentY + dy / 2][currentX + dx / 2] = CellType.PATH;
-        grid[nextY][nextX] = CellType.PATH;
+      if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !visited[ny][nx]) {
+        // Derruba a parede entre as duas células
+        cells[cy][cx][dir.wall] = false;
+        cells[ny][nx][dir.oppWall] = false;
 
-        stack.push([nextX, nextY]);
-        carved = true;
+        visited[ny][nx] = true;
+        stack.push([nx, ny]);
+        moved = true;
         break;
       }
     }
 
-    if (!carved) {
+    if (!moved) {
       stack.pop();
     }
   }
 
-  // Garante que o destino esteja acessível
-  grid[endY][endX] = CellType.PATH;
+  // Calcula a rota mínima exata usando BFS
+  const optimalSteps = calculateShortestPath(cells, rows, cols, startX, startY, endX, endY);
 
   return {
-    grid,
-    rows: actualRows,
-    cols: actualCols,
+    rows,
+    cols,
+    cells,
     startX,
     startY,
     endX,
     endY,
+    optimalSteps,
   };
+}
+
+/**
+ * Calcula a rota ótima (menor número de passos) entre (sx, sy) e (ex, ey) via BFS.
+ */
+export function calculateShortestPath(
+  cells: Cell[][],
+  rows: number,
+  cols: number,
+  sx: number,
+  sy: number,
+  ex: number,
+  ey: number
+): number {
+  const visited: boolean[][] = Array.from({ length: rows }, () => Array(cols).fill(false));
+  const queue: [number, number, number][] = [[sx, sy, 0]];
+  visited[sy][sx] = true;
+
+  while (queue.length > 0) {
+    const [x, y, dist] = queue.shift()!;
+
+    if (x === ex && y === ey) {
+      return dist;
+    }
+
+    const cell = cells[y][x];
+
+    // Cima
+    if (!cell.top && y > 0 && !visited[y - 1][x]) {
+      visited[y - 1][x] = true;
+      queue.push([x, y - 1, dist + 1]);
+    }
+    // Direita
+    if (!cell.right && x < cols - 1 && !visited[y][x + 1]) {
+      visited[y][x + 1] = true;
+      queue.push([x + 1, y, dist + 1]);
+    }
+    // Baixo
+    if (!cell.bottom && y < rows - 1 && !visited[y + 1][x]) {
+      visited[y + 1][x] = true;
+      queue.push([x, y + 1, dist + 1]);
+    }
+    // Esquerda
+    if (!cell.left && x > 0 && !visited[y][x - 1]) {
+      visited[y][x - 1] = true;
+      queue.push([x - 1, y, dist + 1]);
+    }
+  }
+
+  return -1; // Inacessível (não deve acontecer em labirinto perfeito)
 }
