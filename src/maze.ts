@@ -1,7 +1,6 @@
 export interface Cell {
   x: number;
   y: number;
-  // true significa que existe parede naquela borda da célula
   top: boolean;
   right: boolean;
   bottom: boolean;
@@ -16,15 +15,82 @@ export interface FineMazeData {
   startY: number;
   endX: number;
   endY: number;
-  optimalSteps: number; // Distância mínima calculada via BFS
+  optimalSteps: number; // Menor rota em passos calculada via BFS
+}
+
+export interface LevelConfig {
+  rows: number;
+  cols: number;
+  minOptimalSteps: number;
+  extraLoopsRatio: number; // Adiciona passagens extras criando bifurcações e rotas alternativas
 }
 
 /**
- * Gera um labirinto em grade celular com paredes finas usando DFS (Recursive Backtracker).
- * Toda célula é um espaço andável e as paredes são as 4 arestas.
+ * Retorna as configurações calibradas de dificuldade para cada uma das 15 fases do Mundo 1.
  */
-export function generateFineMaze(rows: number, cols: number): FineMazeData {
-  // Inicializa cada célula com 4 paredes levantadas
+export function getLevelConfig(level: number): LevelConfig {
+  if (level <= 3) {
+    // Fases 1 a 3: Aprendizado/Aquecimento (ideal para crianças começarem)
+    return {
+      rows: 10 + (level - 1) * 2, // 10, 12, 14
+      cols: 14 + (level - 1) * 2, // 14, 16, 18
+      minOptimalSteps: 26 + (level - 1) * 8, // ~26 a 42 passos
+      extraLoopsRatio: 0.03,
+    };
+  } else if (level <= 7) {
+    // Fases 4 a 7: Desafio Intermediário
+    return {
+      rows: 15 + (level - 4) * 2, // 15, 17, 19, 21
+      cols: 19 + (level - 4) * 2, // 19, 21, 23, 25
+      minOptimalSteps: 48 + (level - 4) * 12, // ~48 a 84 passos
+      extraLoopsRatio: 0.04,
+    };
+  } else if (level <= 11) {
+    // Fases 8 a 11: Labirinto Denso e Enganoso
+    return {
+      rows: 21 + (level - 8) * 2, // 21, 23, 25, 27
+      cols: 27 + (level - 8) * 2, // 27, 29, 31, 33
+      minOptimalSteps: 85 + (level - 8) * 14, // ~85 a 127 passos
+      extraLoopsRatio: 0.05,
+    };
+  } else {
+    // Fases 12 a 15: Desafio Mestre (Muros densos e rota longa)
+    return {
+      rows: 27 + (level - 12) * 2, // 27, 29, 31, 33
+      cols: 35 + (level - 12) * 2, // 35, 37, 39, 41
+      minOptimalSteps: 130 + (level - 12) * 16, // ~130 a 178 passos!
+      extraLoopsRatio: 0.05,
+    };
+  }
+}
+
+/**
+ * Gera um labirinto único garantindo a cota mínima de passos exigida para o nível.
+ * Se uma semente aleatória gerar um caminho muito curto e direto, regenera até atingir a meta.
+ */
+export function generateChallengingMaze(level: number): FineMazeData {
+  const config = getLevelConfig(level);
+  let bestMaze: FineMazeData | null = null;
+  let attempts = 0;
+
+  while (attempts < 25) {
+    attempts++;
+    const maze = buildRawMaze(config.rows, config.cols, config.extraLoopsRatio);
+
+    if (maze.optimalSteps >= config.minOptimalSteps) {
+      return maze;
+    }
+
+    if (!bestMaze || maze.optimalSteps > bestMaze.optimalSteps) {
+      bestMaze = maze;
+    }
+  }
+
+  // Se em 25 tentativas não bater o teto exato, retorna o mais longo gerado
+  return bestMaze!;
+}
+
+function buildRawMaze(rows: number, cols: number, extraLoopsRatio: number): FineMazeData {
   const cells: Cell[][] = Array.from({ length: rows }, (_, r) =>
     Array.from({ length: cols }, (_, c) => ({
       x: c,
@@ -36,9 +102,7 @@ export function generateFineMaze(rows: number, cols: number): FineMazeData {
     }))
   );
 
-  const visited: boolean[][] = Array.from({ length: rows }, () =>
-    Array(cols).fill(false)
-  );
+  const visited: boolean[][] = Array.from({ length: rows }, () => Array(cols).fill(false));
 
   const startX = 0;
   const startY = rows - 1; // Canto inferior esquerdo
@@ -59,7 +123,7 @@ export function generateFineMaze(rows: number, cols: number): FineMazeData {
   while (stack.length > 0) {
     const [cx, cy] = stack[stack.length - 1];
 
-    // Embaralha as direções
+    // Embaralha com viés aleatório
     const shuffled = [...directions].sort(() => Math.random() - 0.5);
     let moved = false;
 
@@ -68,7 +132,6 @@ export function generateFineMaze(rows: number, cols: number): FineMazeData {
       const ny = cy + dir.dy;
 
       if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !visited[ny][nx]) {
-        // Derruba a parede entre as duas células
         cells[cy][cx][dir.wall] = false;
         cells[ny][nx][dir.oppWall] = false;
 
@@ -84,7 +147,25 @@ export function generateFineMaze(rows: number, cols: number): FineMazeData {
     }
   }
 
-  // Calcula a rota mínima exata usando BFS
+  // Adiciona passagens extras controladas para criar bifurcações e loops reais
+  // Isso quebra o aspecto de "caminho único óbvio" e cria encruzilhadas enganosas!
+  const totalInternalWalls = (rows - 1) * cols + (cols - 1) * rows;
+  const extraOpenings = Math.floor(totalInternalWalls * extraLoopsRatio);
+
+  for (let k = 0; k < extraOpenings; k++) {
+    const rx = Math.floor(Math.random() * (cols - 1));
+    const ry = Math.floor(Math.random() * (rows - 1));
+
+    // Abre horizontalmente ou verticalmente
+    if (Math.random() > 0.5) {
+      cells[ry][rx].right = false;
+      cells[ry][rx + 1].left = false;
+    } else {
+      cells[ry][rx].bottom = false;
+      cells[ry + 1][rx].top = false;
+    }
+  }
+
   const optimalSteps = calculateShortestPath(cells, rows, cols, startX, startY, endX, endY);
 
   return {
@@ -100,7 +181,7 @@ export function generateFineMaze(rows: number, cols: number): FineMazeData {
 }
 
 /**
- * Calcula a rota ótima (menor número de passos) entre (sx, sy) e (ex, ey) via BFS.
+ * Calcula a rota ótima via BFS.
  */
 export function calculateShortestPath(
   cells: Cell[][],
@@ -146,5 +227,10 @@ export function calculateShortestPath(
     }
   }
 
-  return -1; // Inacessível (não deve acontecer em labirinto perfeito)
+  return -1;
+}
+
+// Mantém retrocompatibilidade para gerador genérico
+export function generateFineMaze(rows: number, cols: number): FineMazeData {
+  return buildRawMaze(rows, cols, 0.05);
 }

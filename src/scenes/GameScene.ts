@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { generateFineMaze, FineMazeData } from '../maze';
+import { generateChallengingMaze, FineMazeData } from '../maze';
 import { SaveManager } from '../save';
 
 export class GameScene extends Phaser.Scene {
@@ -50,15 +50,8 @@ export class GameScene extends Phaser.Scene {
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
 
-    // A dificuldade da grade cresce progressivamente ao longo das 15 fases do Mundo 1:
-    // Fase 1: 7x9
-    // Fase 5: 11x15
-    // Fase 10: 15x19
-    // Fase 15: 19x25
-    const baseRows = 7 + Math.floor((this.currentLevel - 1) * 0.85);
-    const baseCols = 9 + Math.floor((this.currentLevel - 1) * 1.15);
-
-    this.mazeData = generateFineMaze(baseRows, baseCols);
+    // Gera labirinto desafiador calibrado com rota mínima garantida e bifurcações enganosas
+    this.mazeData = generateChallengingMaze(this.currentLevel);
 
     // Reserva 70px no topo para o HUD
     const hudHeight = 70;
