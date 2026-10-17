@@ -67,8 +67,8 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Botões Centrais do Menu
-    const startY = 270;
-    const spacing = 75;
+    const startY = 250;
+    const spacing = 62;
 
     // 1. Botão Modo Aventura
     this.createMenuButton(
@@ -82,10 +82,22 @@ export class MenuScene extends Phaser.Scene {
       }
     );
 
-    // 2. Botão Modo Contínuo (Túnel Infinito)
+    // 2. Botão Guia Ilustrado dos Mundos (Novo!)
     this.createMenuButton(
       screenWidth / 2,
       startY + spacing,
+      '📖 Guia dos Mundos & Relíquias',
+      0x2563eb,
+      0x3b82f6,
+      () => {
+        this.scene.start('WorldGuideScene');
+      }
+    );
+
+    // 3. Botão Modo Contínuo (Túnel Infinito)
+    this.createMenuButton(
+      screenWidth / 2,
+      startY + spacing * 2,
       '♾️ Modo Contínuo (Em Breve)',
       0x334155,
       0x475569,
@@ -94,11 +106,11 @@ export class MenuScene extends Phaser.Scene {
       }
     );
 
-    // 3. Botão Loja de Skins
+    // 4. Botão Loja de Skins
     this.createMenuButton(
       screenWidth / 2,
-      startY + spacing * 2,
-      '🛍️ Loja de Relíquias & Skins (Em Breve)',
+      startY + spacing * 3,
+      '🛍️ Loja de Skins & Relíquias (Em Breve)',
       0x334155,
       0x475569,
       () => {
@@ -106,11 +118,11 @@ export class MenuScene extends Phaser.Scene {
       }
     );
 
-    // 4. Botão Configurações (com opção de resetar progresso)
+    // 5. Botão Configurações (com opção de resetar progresso)
     this.createMenuButton(
       screenWidth / 2,
-      startY + spacing * 3,
-      '⚙️ Configurações / Resetar',
+      startY + spacing * 4,
+      '⚙️ Configurações / Resetar Progresso',
       0x1e293b,
       0x334155,
       () => {
@@ -120,8 +132,8 @@ export class MenuScene extends Phaser.Scene {
 
     // Rodapé de versão
     this.add
-      .text(screenWidth / 2, screenHeight - 20, 'v0.3.5 • Spec-Driven Development', {
-        fontSize: '13px',
+      .text(screenWidth / 2, screenHeight - 16, 'v0.4.0 • Spec-Driven Development', {
+        fontSize: '12px',
         color: '#64748b',
         fontFamily: 'Segoe UI, sans-serif',
       })
