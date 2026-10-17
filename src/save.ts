@@ -30,7 +30,7 @@ export interface MazeThemeItem {
 export const AVAILABLE_THEMES: MazeThemeItem[] = [
   { id: 'classic', name: 'Ardósia Noturna', price: 0, floorColor: 0x13171f, wallColor: 0x4a5568, exitColor: 0x48bb78, desc: 'O tema escuro padrão do jogo.' },
   { id: 'matrix', name: 'Cyber Neon', price: 800, floorColor: 0x051408, wallColor: 0x10b981, exitColor: 0x34d399, desc: 'Paredes neon vibrantes no abismo.' },
-  { id: 'blueprint', name: 'Jardim Botânico', price: 1500, floorColor: 0x143822, wallColor: 0x22c55e, exitColor: 0xfbbf24, desc: 'Piso de musgo vivo, paredes de vinhas e saída dourada.' },
+  { id: 'marble', name: 'Palácio de Mármore', price: 1500, floorColor: 0xf1f5f9, wallColor: 0x991b1b, exitColor: 0xd97706, desc: 'Piso de porcelanato polido e paredes de tijolos reais.' },
 ];
 
 export interface RelicItem {
@@ -199,7 +199,7 @@ export class SaveManager {
 
   public static buyRelic(relicId: string, price: number, maxStock: number): boolean {
     const data = this.load();
-    const currentStock = data.inventory[relicId] || 0;
+    const currentStock = data.inventory[relicid] || 0;
     if (data.coins >= price && currentStock < maxStock) {
       data.coins -= price;
       data.inventory[relicId] = currentStock + 1;

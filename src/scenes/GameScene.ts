@@ -82,12 +82,24 @@ export class GameScene extends Phaser.Scene {
     // 1. Cria a barra de HUD no topo
     this.createHUD(screenWidth, hudHeight);
 
-    // 2. Renderiza o chão do labirinto usando o tema equipado
+    // 2. Renderiza o chão do labirinto (com grade de porcelanato se for marble)
     const floorGraphics = this.add.graphics();
     floorGraphics.fillStyle(theme.floorColor, 1);
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
-    // 3. Renderiza as Paredes Finas usando o tema equipado
+    if (theme.id === 'marble') {
+      // Desenha linhas finas de rejunte de porcelanato nas células do chão
+      floorGraphics.lineStyle(1, 0xe2e8f0, 0.6);
+      for (let r = 0; r < this.mazeData.rows; r++) {
+        for (let c = 0; c < this.mazeData.cols; c++) {
+          const x = offsetX + c * this.cellSize;
+          const y = offsetY + r * this.cellSize;
+          floorGraphics.strokeRect(x, y, this.cellSize, this.cellSize);
+        }
+      }
+    }
+
+    // 3. Renderiza as Paredes (com estilo de tijolos se for marble)
     const wallGraphics = this.add.graphics();
     wallGraphics.lineStyle(this.wallThickness, theme.wallColor, 1);
 
@@ -112,6 +124,21 @@ export class GameScene extends Phaser.Scene {
         }
         if (cell.left) {
           wallGraphics.strokeLineShape(new Phaser.Geom.Line(x, y, x, y + this.cellSize));
+        }
+      }
+    }
+
+    // Se for o tema marble, adiciona detalhes de tijolo nas paredes
+    if (theme.id === 'marble') {
+      wallGraphics.lineStyle(1, 0x7f1d1d, 0.8);
+      for (let r = 0; r < this.mazeData.rows; r++) {
+        for (let c = 0; c < this.mazeData.cols; c++) {
+          const cell = this.mazeData.cells[r][c];
+          const x = offsetX + c * this.cellSize;
+          const y = offsetY + r * this.cellSize;
+          if (cell.top && c % 2 === 0) {
+            wallGraphics.strokeLineShape(new Phaser.Geom.Line(x + this.cellSize * 0.25, y, x + this.cellSize * 0.75, y));
+          }
         }
       }
     }
@@ -166,7 +193,6 @@ export class GameScene extends Phaser.Scene {
     gfx.lineStyle(2.5, 0xffffff, 0.95);
 
     if (skinId === 'cyan') {
-      // Orbe Cibernético Turquesa (Esfera com anel orbital e núcleo brilhante)
       gfx.fillCircle(0, 0, size);
       gfx.strokeCircle(0, 0, size);
       gfx.lineStyle(1.5, 0x81e6d9, 0.8);
@@ -174,7 +200,6 @@ export class GameScene extends Phaser.Scene {
       gfx.fillStyle(0xffffff, 0.7);
       gfx.fillCircle(-size * 0.3, -size * 0.3, size * 0.25);
     } else if (skinId === 'ruby') {
-      // Cristal Flamejante Carmesim (Forma de Diamante com núcleo de fogo)
       gfx.beginPath();
       gfx.moveTo(0, -size * 1.35);
       gfx.lineTo(size * 1.1, 0);
@@ -189,7 +214,6 @@ export class GameScene extends Phaser.Scene {
       gfx.fillStyle(0xffffff, 0.8);
       gfx.fillCircle(0, -size * 0.3, size * 0.2);
     } else if (skinId === 'gold') {
-      // Sol Radiante Dourado (Estrela guerreira de 8 pontas)
       gfx.fillCircle(0, 0, size * 0.75);
       gfx.strokeCircle(0, 0, size * 0.75);
       for (let i = 0; i < 4; i++) {
@@ -205,7 +229,6 @@ export class GameScene extends Phaser.Scene {
       gfx.fillStyle(0xffffff, 0.95);
       gfx.fillCircle(0, 0, size * 0.35);
     } else if (skinId === 'amethyst') {
-      // Cristal Arcano Noturno (Hexágono místico com runas radiais)
       const sides = 6;
       gfx.beginPath();
       for (let i = 0; i < sides; i++) {
@@ -224,7 +247,6 @@ export class GameScene extends Phaser.Scene {
       gfx.fillStyle(0xd6bcfa, 0.9);
       gfx.fillCircle(0, 0, size * 0.25);
     } else if (skinId === 'emerald') {
-      // Guardião Esmeralda (Octógono fortificado com escudo interno)
       const sides = 8;
       gfx.beginPath();
       for (let i = 0; i < sides; i++) {
@@ -243,7 +265,6 @@ export class GameScene extends Phaser.Scene {
       gfx.fillStyle(0x9ae6b4, 0.9);
       gfx.fillCircle(0, 0, size * 0.3);
     } else {
-      // Fallback
       gfx.fillCircle(0, 0, size);
       gfx.strokeCircle(0, 0, size);
     }
