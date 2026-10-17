@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { generateChallengingMaze, FineMazeData } from '../maze';
-import { SaveManager } from '../save';
+import { SaveManager, AVAILABLE_SKINS } from '../save';
 import { SoundManager } from '../audio';
 
 export class GameScene extends Phaser.Scene {
@@ -12,6 +12,7 @@ export class GameScene extends Phaser.Scene {
   private wallThickness: number = 3;
   private playerPos = { x: 0, y: 0 };
   private playerGraphics!: Phaser.GameObjects.Arc;
+  private playerAura!: Phaser.GameObjects.Arc;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: {
     W: Phaser.Input.Keyboard.Key;
@@ -120,17 +121,29 @@ export class GameScene extends Phaser.Scene {
       duration: 600,
     });
 
-    // 5. Jogador (canto inferior esquerdo)
+    // 5. Jogador com Skin Equipada (canto inferior esquerdo)
+    const saveData = SaveManager.load();
+    const skin = AVAILABLE_SKINS.find((s) => s.id === saveData.equippedSkin) || AVAILABLE_SKINS[0];
+
     this.playerPos = { x: this.mazeData.startX, y: this.mazeData.startY };
     const playerPixelX = offsetX + this.playerPos.x * this.cellSize + this.cellSize / 2;
     const playerPixelY = offsetY + this.playerPos.y * this.cellSize + this.cellSize / 2;
+
+    this.playerAura = this.add.circle(
+      playerPixelX,
+      playerPixelY,
+      this.cellSize * 0.42,
+      skin.auraColor,
+      0.45
+    );
 
     this.playerGraphics = this.add.circle(
       playerPixelX,
       playerPixelY,
       this.cellSize * 0.32,
-      0x38b2ac
+      skin.color
     );
+    this.playerGraphics.setStrokeStyle(1.5, 0xffffff, 0.8);
 
     // 6. Controles
     if (this.input.keyboard) {
@@ -426,7 +439,7 @@ export class GameScene extends Phaser.Scene {
       const targetPixelY = offsetY + this.playerPos.y * this.cellSize + this.cellSize / 2;
 
       this.tweens.add({
-        targets: this.playerGraphics,
+        targets: [this.playerGraphics, this.playerAura],
         x: targetPixelX,
         y: targetPixelY,
         duration: 85,
