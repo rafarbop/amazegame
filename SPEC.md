@@ -35,26 +35,26 @@
   - ⭐️⭐️: $\le 1.40 \times D$
   - ⭐️: Completar a fase
 
-### 🗝️ Mundo 2: As Chaves Perdidas & Atalhos Verticais (Fases 16 a 30)
+### 🗝️ Mundo 2: As Chaves Perdidas & Atalhos Celestiais (Fases 16 a 30)
 - **Mecânica das Chaves:** 1 a 3 chaves coloridas (Vermelha 🔴, Azul 🔵, Amarela 🟡). Ao abrir uma porta, a chave é consumida/encaixada.
-- **🪜 Escadas de Mão:** Em fases selecionadas, escadas encostadas em muros permitem ao jogador pular para o corredor do outro lado, criando atalhos estratégicos vitais para 3 estrelas.
-- **🎒 Mochila / Inventário:** Exibe as chaves e itens da fase. Ao concluir a fase, itens sobressalentes na mochila são convertidos em **🪙 Moedas do Labirinto**!
+- **🪽 Asas de Pégaso:** Em fases selecionadas, permitem ao jogador dar um salto rasante por cima de uma parede para o corredor do outro lado, criando atalhos estratégicos vitais para 3 estrelas.
+- **🎒 Mochila / Inventário:** Exibe as chaves e itens da fase. Ao concluir a fase, itens sobressalentes na mochila são convertidos em **🪙 Maze Coins**!
 - **Critério de Estrelas:** Rota ótima de passos calculada (Largada ➔ Chaves ➔ Saída).
 
 ### 🕯️ Mundo 3: As Catacumbas Escuras (Fases 31 a 45)
 - **Mecânica:** **Névoa de Guerra (Fog of War)** + **Tocha Consumida por Tempo Real**. Se a tocha apagar, o personagem adormece e a fase reinicia.
-- **🎒 Itens Consumíveis de Iluminação:**
-  - 🛢️ **Frasco de Óleo:** Restaura +10s / +15s de tocha.
-  - 🕯️ **Lente de Foco:** Dobra o raio de visão na escuridão por 8s.
+- **🎒 Relíquias Místicas de Iluminação:**
+  - 🔥 **Brasa Primordial:** Restaura +10s / +15s de chama na tocha.
+  - 👁️ **Orbe da Visão:** Expande uma aura que dobra o raio de visão na escuridão por 8s.
   - ⚡ **Orbe do Trovão:** Clarão relâmpago de 2 a 3 segundos revelando o labirinto inteiro para memorização.
-- **🎈 Balão Mágico (Raro):** Permite flutuar por cima das paredes e voar livremente por 3 segundos!
+- **☁️ Nuvem Sagrada (Raro):** Levitação mágica sobre os muros por 3 segundos; ao expirar o tempo, a nuvem se dissipa e o personagem aterrissa no corredor!
 
 ### ⚙️ Mundo 4: O Labirinto Vivo & Mecanismos Pesados (Fases 46 a 60)
 - **Mecânica das Placas de Pressão:**
   - *Placas com Trava:* Pisar uma vez altera e trava paredes móveis pelo mapa.
   - *Placas Ponderadas / Contínuas:* Exigem peso contínuo.
 - **🪨 Blocos de Pedra Rúnica:** Espalhados pelo mapa. O jogador pode carregar na mochila, posicionar sobre a placa para manter a porta aberta e recolher se precisar mover para outro puzzle.
-- **🪙 Economia & Loja:** Moedas do Labirinto acumuladas no Modo Aventura desbloqueiam skins de personagens, rastros visuais e temas gráficos no Menu Principal.
+- **🪙 Economia & Loja:** Maze Coins acumuladas no Modo Aventura desbloqueiam skins de personagens, rastros visuais e temas gráficos no Menu Principal.
 
 ---
 
