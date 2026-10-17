@@ -29,37 +29,40 @@ export interface LevelConfig {
  * Retorna as configurações calibradas de dificuldade para cada uma das 15 fases do Mundo 1.
  */
 export function getLevelConfig(level: number): LevelConfig {
-  if (level <= 3) {
-    // Fases 1 a 3: Aprendizado/Aquecimento (ideal para crianças começarem)
+  if (level <= 6) {
+    // Fases 1 a 6: Aquecimento / Introdução (curvas suaves, ideal para treinar)
     return {
-      rows: 10 + (level - 1) * 2, // 10, 12, 14
-      cols: 14 + (level - 1) * 2, // 14, 16, 18
-      minOptimalSteps: 26 + (level - 1) * 8, // ~26 a 42 passos
+      rows: 10 + Math.floor((level - 1) * 0.8), // 10 a 14
+      cols: 14 + Math.floor((level - 1) * 1.0), // 14 a 19
+      minOptimalSteps: 25 + (level - 1) * 6,     // ~25 a 55 passos
       extraLoopsRatio: 0.03,
     };
-  } else if (level <= 7) {
-    // Fases 4 a 7: Desafio Intermediário
+  } else if (level <= 14) {
+    // Fases 7 a 14: Desafio Intermediário (primeiras bifurcações e labirintos médios)
+    const t = level - 7;
     return {
-      rows: 15 + (level - 4) * 2, // 15, 17, 19, 21
-      cols: 19 + (level - 4) * 2, // 19, 21, 23, 25
-      minOptimalSteps: 48 + (level - 4) * 12, // ~48 a 84 passos
-      extraLoopsRatio: 0.04,
+      rows: 15 + Math.floor(t * 0.8), // 15 a 20
+      cols: 20 + Math.floor(t * 1.0), // 20 a 27
+      minOptimalSteps: 60 + t * 7,     // ~60 a 109 passos
+      extraLoopsRatio: 0.045,
     };
-  } else if (level <= 11) {
-    // Fases 8 a 11: Labirinto Denso e Enganoso
+  } else if (level <= 22) {
+    // Fases 15 a 22: Desafio Avançado (labirintos densos, múltiplos caminhos)
+    const t = level - 15;
     return {
-      rows: 21 + (level - 8) * 2, // 21, 23, 25, 27
-      cols: 27 + (level - 8) * 2, // 27, 29, 31, 33
-      minOptimalSteps: 85 + (level - 8) * 14, // ~85 a 127 passos
-      extraLoopsRatio: 0.05,
+      rows: 21 + Math.floor(t * 0.9), // 21 a 27
+      cols: 28 + Math.floor(t * 1.1), // 28 a 35
+      minOptimalSteps: 115 + t * 8,    // ~115 a 171 passos
+      extraLoopsRatio: 0.055,
     };
   } else {
-    // Fases 12 a 15: Desafio Mestre (Muros densos e rota longa)
+    // Fases 23 a 30: Desafio Mestre (labirintos imponentes de até 180-220 passos!)
+    const t = level - 23;
     return {
-      rows: 27 + (level - 12) * 2, // 27, 29, 31, 33
-      cols: 35 + (level - 12) * 2, // 35, 37, 39, 41
-      minOptimalSteps: 130 + (level - 12) * 16, // ~130 a 178 passos!
-      extraLoopsRatio: 0.05,
+      rows: 28 + Math.floor(t * 0.8), // 28 a 33
+      cols: 36 + Math.floor(t * 1.0), // 36 a 43
+      minOptimalSteps: 175 + t * 7,    // ~175 a 224 passos!
+      extraLoopsRatio: 0.06,
     };
   }
 }

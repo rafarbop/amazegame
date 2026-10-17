@@ -25,17 +25,21 @@
 
 ---
 
-## 🗺️ 3. Design dos Mundos do Modo Aventura (60 Fases)
+## 🗺️ 3. Design dos Mundos do Modo Aventura (120 Fases)
 
-### 🌍 Mundo 1: O Raciocínio Puro (Fases 1 a 15)
-- **Mecânica:** Labirinto 100% visível, paredes finas.
-- **Foco:** Encontrar mentalmente a rota ótima antes de sair andando.
+### 🌍 Mundo 1: O Raciocínio Puro (Fases 1 a 30)
+- **Mecânica:** Labirinto 100% visível, paredes finas, bifurcações enganosas e rotas alternativas.
+- **Estrutura dos 4 Níveis de Desafio do Mundo 1:**
+  - *Fases 1 a 6 (Aquecimento):* Grades de `10x14` a `14x19`, ~25 a 55 passos mínimos.
+  - *Fases 7 a 14 (Intermediário):* Grades de `15x20` a `20x27`, ~60 a 110 passos mínimos.
+  - *Fases 15 a 22 (Avançado):* Grades de `21x28` a `27x35`, ~115 a 170 passos mínimos.
+  - *Fases 23 a 30 (Mestre):* Grades de `28x36` a `33x43`, até 175 a 225 passos mínimos!
 - **Critério de Estrelas (Passos):**
   - ⭐️⭐️⭐️: $\le 1.10 \times D$ (labirintos pequenos) ou $\le 1.05 \times D$ (labirintos grandes)
   - ⭐️⭐️: $\le 1.40 \times D$
   - ⭐️: Completar a fase
 
-### 🗝️ Mundo 2: As Chaves Perdidas & Atalhos Celestiais (Fases 16 a 30)
+### 🗝️ Mundo 2: As Chaves Perdidas & Atalhos Celestiais (Fases 31 a 60)
 - **Mecânica das Chaves:** 1 a 3 chaves coloridas (Vermelha 🔴, Azul 🔵, Amarela 🟡). Ao abrir uma porta, a chave é consumida/encaixada.
 - **🪽 Asas de Pégaso:** Em fases selecionadas, permitem ao jogador dar um salto rasante por cima de uma parede para o corredor do outro lado, criando atalhos estratégicos vitais para 3 estrelas.
 - **🎒 Mochila / Inventário:** Exibe as chaves e itens da fase. Ao concluir a fase, itens sobressalentes na mochila são convertidos em **🪙 Maze Coins**!

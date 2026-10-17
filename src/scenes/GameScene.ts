@@ -171,7 +171,7 @@ export class GameScene extends Phaser.Scene {
 
     // Indicador da Fase Atual
     this.add
-      .text(145, 35, `Fase ${this.currentLevel}/15`, {
+      .text(145, 35, `Fase ${this.currentLevel}/30`, {
         fontSize: '15px',
         color: '#38b2ac',
         fontFamily: 'Segoe UI, sans-serif',
@@ -493,7 +493,7 @@ export class GameScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    const hasNextLevel = this.currentLevel < 15;
+    const hasNextLevel = this.currentLevel < 30;
     const btnY = screenHeight / 2 + 85;
 
     // Layout com 3 botões ou 2 botões dependendo se é a última fase
@@ -597,7 +597,7 @@ export class GameScene extends Phaser.Scene {
       elements.push(nextBtn, nextText);
     } else {
       const endWorldNotice = this.add
-        .text(screenWidth / 2, screenHeight / 2 + 35, '🏆 Você concluiu todas as 15 fases do Mundo 1!', {
+        .text(screenWidth / 2, screenHeight / 2 + 35, '🏆 Você concluiu todas as 30 fases do Mundo 1!', {
           fontSize: '14px',
           color: '#fbbf24',
           fontFamily: 'Segoe UI, sans-serif',

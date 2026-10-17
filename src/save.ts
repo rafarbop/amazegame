@@ -70,8 +70,8 @@ export class SaveManager {
       completed: true,
     };
 
-    // Desbloqueia próximo nível do Mundo 1
-    if (world === 1 && level >= data.highestUnlockedLevel && level < 15) {
+    // Desbloqueia próximo nível do Mundo 1 (até 30)
+    if (world === 1 && level >= data.highestUnlockedLevel && level < 30) {
       data.highestUnlockedLevel = level + 1;
       const nextKey = `w1_l${level + 1}`;
       if (!data.levels[nextKey]) {

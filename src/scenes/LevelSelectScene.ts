@@ -116,13 +116,13 @@ export class LevelSelectScene extends Phaser.Scene {
     const saveData = SaveManager.load();
     const highestUnlocked = saveData.highestUnlockedLevel;
 
-    const startX = (screenWidth - 5 * 85) / 2 + 42;
-    const startY = 220;
-    const cols = 5;
-    const spacingX = 85;
-    const spacingY = 95;
+    const startX = (screenWidth - 6 * 78) / 2 + 39;
+    const startY = 205;
+    const cols = 6;
+    const spacingX = 78;
+    const spacingY = 75;
 
-    for (let i = 1; i <= 15; i++) {
+    for (let i = 1; i <= 30; i++) {
       const col = (i - 1) % cols;
       const row = Math.floor((i - 1) / cols);
       const x = startX + col * spacingX;
@@ -131,9 +131,9 @@ export class LevelSelectScene extends Phaser.Scene {
       const isUnlocked = i <= highestUnlocked;
       const score = SaveManager.getLevelScore(1, i);
 
-      // Caixa da Fase
+      // Caixa da Fase mais compacta para caber 30 perfeitamente na tela
       const box = this.add
-        .rectangle(x, y, 70, 70, isUnlocked ? 0x1e293b : 0x0f172a, 1)
+        .rectangle(x, y, 62, 58, isUnlocked ? 0x1e293b : 0x0f172a, 1)
         .setInteractive({ useHandCursor: isUnlocked });
 
       box.setStrokeStyle(2, isUnlocked ? 0x38b2ac : 0x334155);
