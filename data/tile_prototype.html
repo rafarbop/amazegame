@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Gerador de Piso de Pedras - Labirinto</title>
+  <title>Gerador de Piso de Cerâmica Hidráulica - Labirinto</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -97,8 +97,8 @@
 </head>
 <body>
 
-  <h1>Gerador de Cerâmica de Pedras (Cobblestone Clean)</h1>
-  <p>Ajuste as cores e veja em tempo real como fica no contexto do seu labirinto.</p>
+  <h1>Gerador de Cerâmica Hidráulica / Geométrica</h1>
+  <p>Ajuste as cores e veja o padrão decorativo inspirado em azulejos clássicos.</p>
 
   <div class="container">
     <!-- Painel de Controles -->
@@ -106,39 +106,30 @@
       <div class="control-group">
         <label>Preset de Cores:</label>
         <select id="presetSelect">
-          <option value="marmore">Mármore Imperial (Creme/Bege)</option>
-          <option value="terracota">Terracota Nobre (Salmão/Castanho)</option>
-          <option value="cinza">Masmorra de Prata (Cinza Nobre)</option>
+          <option value="hidraulico">Hidráulico Clássico (Bege/Terracota)</option>
+          <option value="cinza">Mármore Cinza & Grafite</option>
+          <option value="azul">Azulejo Português (Azul/Branco)</option>
         </select>
       </div>
 
       <div class="control-group">
-        <label>Cor Principal da Pedra:</label>
-        <input type="color" id="stoneColor1" value="#efe8dc">
+        <label>Cor de Fundo da Cerâmica:</label>
+        <input type="color" id="bgColor" value="#f4f1ea">
       </div>
 
       <div class="control-group">
-        <label>Cor Secundária da Pedra:</label>
-        <input type="color" id="stoneColor2" value="#e4dabf">
+        <label>Cor do Desenho Geométrico:</label>
+        <input type="color" id="patternColor" value="#991b1b">
       </div>
 
       <div class="control-group">
-        <label>Cor do Rejunte (Linhas):</label>
-        <input type="color" id="jointColor" value="#cbbba0">
+        <label>Cor do Rejunte:</label>
+        <input type="color" id="jointColor" value="#b5aca0">
       </div>
 
       <div class="control-group">
         <label>Espessura do Rejunte:</label>
-        <input type="range" id="jointWidth" min="1" max="5" value="2">
-      </div>
-
-      <div class="control-group">
-        <label>Estilo do Desenho:</label>
-        <select id="patternStyle">
-          <option value="4pedras">4 Pedras Irregulares (Quadradinho)</option>
-          <option value="5pedras">5 Pedras Mosaico (1 Central + 4 Cantos)</option>
-          <option value="tijolo">Tijolos de Pedra Suaves</option>
-        </select>
+        <input type="range" id="jointWidth" min="1" max="4" value="2">
       </div>
 
       <button id="downloadBtn">Baixar Cerâmica (PNG 64x64)</button>
@@ -147,7 +138,7 @@
     <!-- Pré-visualização -->
     <div class="previews">
       <div class="preview-card">
-        <h3>1 Célula (Tile 64x64)</h3>
+        <h3>1 Azulejo (Tile 64x64)</h3>
         <canvas id="tileCanvas" width="64" height="64" style="width: 128px; height: 128px;"></canvas>
       </div>
 
@@ -165,92 +156,73 @@
     const mazeCtx = mazeCanvas.getContext('2d');
 
     const presetSelect = document.getElementById('presetSelect');
-    const stoneColor1Input = document.getElementById('stoneColor1');
-    const stoneColor2Input = document.getElementById('stoneColor2');
+    const bgColorInput = document.getElementById('bgColor');
+    const patternColorInput = document.getElementById('patternColor');
     const jointColorInput = document.getElementById('jointColor');
     const jointWidthInput = document.getElementById('jointWidth');
-    const patternStyleSelect = document.getElementById('patternStyle');
     const downloadBtn = document.getElementById('downloadBtn');
 
     const presets = {
-      marmore: { s1: '#efe8dc', s2: '#e4dabf', j: '#cbbba0' },
-      terracota: { s1: '#e8d3c3', s2: '#dcc1b0', j: '#b58770' },
-      cinza: { s1: '#d5d8dc', s2: '#c4c8cd', j: '#9fa4ad' }
+      hidraulico: { bg: '#f4f1ea', pat: '#991b1b', j: '#b5aca0' },
+      cinza: { bg: '#e5e7eb', pat: '#374151', j: '#9ca3af' },
+      azul: { bg: '#f0fdf4', pat: '#1e40af', j: '#93c5fd' }
     };
 
     presetSelect.addEventListener('change', (e) => {
       const p = presets[e.target.value];
       if (p) {
-        stoneColor1Input.value = p.s1;
-        stoneColor2Input.value = p.s2;
+        bgColorInput.value = p.bg;
+        patternColorInput.value = p.pat;
         jointColorInput.value = p.j;
         render();
       }
     });
 
-    [stoneColor1Input, stoneColor2Input, jointColorInput, jointWidthInput, patternStyleSelect].forEach(input => {
+    [bgColorInput, patternColorInput, jointColorInput, jointWidthInput].forEach(input => {
       input.addEventListener('input', render);
     });
 
     function drawTile() {
       const w = 64;
       const h = 64;
-      const s1 = stoneColor1Input.value;
-      const s2 = stoneColor2Input.value;
+      const bg = bgColorInput.value;
+      const pat = patternColorInput.value;
       const jColor = jointColorInput.value;
       const jWidth = parseInt(jointWidthInput.value);
-      const style = patternStyleSelect.value;
 
-      // Fundo = Cor do Rejunte
+      // 1. Rejunte (Fundo base)
       tileCtx.fillStyle = jColor;
       tileCtx.fillRect(0, 0, w, h);
 
-      const margin = jWidth;
+      // 2. Fundo da cerâmica dentro do rejunte
+      tileCtx.fillStyle = bg;
+      tileCtx.fillRect(jWidth, jWidth, w - jWidth * 2, h - jWidth * 2);
 
-      if (style === '4pedras') {
-        // Top Left
-        drawRoundedRect(tileCtx, margin, margin, w/2 - margin*1.5, h/2 - margin*1.5, 4, s1);
-        // Top Right
-        drawRoundedRect(tileCtx, w/2 + margin*0.5, margin, w/2 - margin*1.5, h/2 - margin*1.5, 5, s2);
-        // Bottom Left
-        drawRoundedRect(tileCtx, margin, h/2 + margin*0.5, w/2 - margin*1.5, h/2 - margin*1.5, 5, s2);
-        // Bottom Right
-        drawRoundedRect(tileCtx, w/2 + margin*0.5, h/2 + margin*0.5, w/2 - margin*1.5, h/2 - margin*1.5, 4, s1);
-      } else if (style === '5pedras') {
-        // Centro
-        drawRoundedRect(tileCtx, w*0.25, h*0.25, w*0.5, h*0.5, 6, s1);
-        // Cantos
-        drawRoundedRect(tileCtx, margin, margin, w*0.2, h*0.2, 3, s2);
-        drawRoundedRect(tileCtx, w*0.75, margin, w*0.2, h*0.2, 3, s2);
-        drawRoundedRect(tileCtx, margin, h*0.75, w*0.2, h*0.2, 3, s2);
-        drawRoundedRect(tileCtx, w*0.75, h*0.75, w*0.2, h*0.2, 3, s2);
-        // Laterais
-        drawRoundedRect(tileCtx, w*0.25, margin, w*0.5, h*0.18, 3, s2);
-        drawRoundedRect(tileCtx, w*0.25, h*0.77, w*0.5, h*0.18, 3, s2);
-        drawRoundedRect(tileCtx, margin, h*0.25, w*0.18, h*0.5, 3, s2);
-        drawRoundedRect(tileCtx, w*0.77, h*0.25, w*0.18, h*0.5, 3, s2);
-      } else {
-        // Tijolos alternados
-        drawRoundedRect(tileCtx, margin, margin, w - margin*2, h/2 - margin*1.5, 4, s1);
-        drawRoundedRect(tileCtx, margin, h/2 + margin*0.5, w/2 - margin*1.5, h/2 - margin*1.5, 4, s2);
-        drawRoundedRect(tileCtx, w/2 + margin*0.5, h/2 + margin*0.5, w/2 - margin*1.5, h/2 - margin*1.5, 4, s1);
-      }
-    }
+      // 3. Padrão Geométrico Hidráulico (Roseta / Estrela Central + Cantos)
+      const cx = w / 2;
+      const cy = h / 2;
 
-    function drawRoundedRect(ctx, x, y, width, height, radius, fill) {
-      ctx.fillStyle = fill;
-      ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + width - radius, y);
-      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-      ctx.lineTo(x + width, y + height - radius);
-      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-      ctx.lineTo(x + radius, y + height);
-      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-      ctx.lineTo(x, y + radius);
-      ctx.quadraticCurveTo(x, y, x + radius, y);
-      ctx.closePath();
-      ctx.fill();
+      // Moldura interna geométrica
+      tileCtx.strokeStyle = pat;
+      tileCtx.lineWidth = 1.5;
+      tileCtx.strokeRect(jWidth + 6, jWidth + 6, w - (jWidth + 6) * 2, h - (jWidth + 6) * 2);
+
+      // Detalhes nos 4 cantos
+      tileCtx.fillStyle = pat;
+      const cornerSize = 8;
+      tileCtx.fillRect(jWidth + 6, jWidth + 6, cornerSize, cornerSize);
+      tileCtx.fillRect(w - jWidth - 6 - cornerSize, jWidth + 6, cornerSize, cornerSize);
+      tileCtx.fillRect(jWidth + 6, h - jWidth - 6 - cornerSize, cornerSize, cornerSize);
+      tileCtx.fillRect(w - jWidth - 6 - cornerSize, h - jWidth - 6 - cornerSize, cornerSize, cornerSize);
+
+      // Estrela/Losango central
+      tileCtx.beginPath();
+      tileCtx.moveTo(cx, cy - 14);
+      tileCtx.lineTo(cx + 14, cy);
+      tileCtx.lineTo(cx, cy + 14);
+      tileCtx.lineTo(cx - 14, cy);
+      tileCtx.closePath();
+      tileCtx.fill();
     }
 
     function drawMazePreview() {
@@ -265,8 +237,8 @@
         }
       }
 
-      // Desenha paredes vermelhas parecidas com a foto do seu jogo
-      mazeCtx.fillStyle = '#8b0000';
+      // Desenha paredes de tijolos simulando o labirinto
+      mazeCtx.fillStyle = '#991b1b';
       const wallThick = 6;
 
       // Borda do Labirinto
@@ -275,7 +247,7 @@
       mazeCtx.fillRect(0, 0, wallThick, mazeCanvas.height);
       mazeCtx.fillRect(mazeCanvas.width - wallThick, 0, wallThick, mazeCanvas.height);
 
-      // Algumas paredes internas simulando caminho
+      // Paredes internas
       mazeCtx.fillRect(tileSize * 2, 0, wallThick, tileSize * 4);
       mazeCtx.fillRect(tileSize * 2, tileSize * 4, tileSize * 3, wallThick);
       mazeCtx.fillRect(tileSize * 6, tileSize * 1, wallThick, tileSize * 5);
@@ -289,7 +261,7 @@
 
     downloadBtn.addEventListener('click', () => {
       const link = document.createElement('a');
-      link.download = 'piso_ceramica_pedra.png';
+      link.download = 'ceramica_hidraulica.png';
       link.href = tileCanvas.toDataURL();
       link.click();
     });
