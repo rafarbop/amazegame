@@ -43,6 +43,10 @@ export class GameScene extends Phaser.Scene {
     this.currentWorld = data.world || 1;
   }
 
+  preload() {
+    this.load.image('marble_floor', 'data/cobblestone_piso_256x256_seed374039.png');
+  }
+
   create() {
     this.hasWon = false;
     this.canMove = true;
@@ -87,12 +91,19 @@ export class GameScene extends Phaser.Scene {
     floorGraphics.fillStyle(theme.floorColor, 1);
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
-    if (theme.id === 'marble') {
-      // Fundo cerâmico bege/creme clássico
+    if (theme.id === 'marble' && this.textures.exists('marble_floor')) {
+      const tileSprite = this.add.tileSprite(
+        offsetX + mazePixelWidth / 2,
+        offsetY + mazePixelHeight / 2,
+        mazePixelWidth,
+        mazePixelHeight,
+        'marble_floor'
+      );
+    } else if (theme.id === 'marble') {
+      // Fundo cerâmico bege/creme clássico caso a textura falhe
       floorGraphics.fillStyle(0xf4f1ea, 1);
       floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
-      // Desenha grade de cerâmicas detalhadas (2x2 por célula) com padrão hidráulico e rejunte nítido
       for (let r = 0; r < this.mazeData.rows; r++) {
         for (let c = 0; c < this.mazeData.cols; c++) {
           const x = offsetX + c * this.cellSize;
@@ -104,20 +115,13 @@ export class GameScene extends Phaser.Scene {
               const sx = x + sc * subSize;
               const sy = y + sr * subSize;
 
-              // Tom alternado para cerâmica decorada
               const isAlternate = (r + c + sr + sc) % 2 === 0;
               floorGraphics.fillStyle(isAlternate ? 0xede8df : 0xf7f5f0, 1);
               floorGraphics.fillRect(sx, sy, subSize, subSize);
 
-              // Borda interna geométrica (estilo azulejo hidráulico)
               floorGraphics.lineStyle(0.8, 0xd1c7bd, 0.9);
               floorGraphics.strokeRect(sx + 2, sy + 2, subSize - 4, subSize - 4);
 
-              // Linha diagonal interna sutil
-              floorGraphics.lineStyle(0.6, 0xe2dad0, 0.7);
-              floorGraphics.strokeLineShape(new Phaser.Geom.Line(sx + 2, sy + 2, sx + subSize - 2, sy + subSize - 2));
-
-              // Rejunte externo
               floorGraphics.lineStyle(1, 0xb5aca0, 1);
               floorGraphics.strokeRect(sx, sy, subSize, subSize);
             }
@@ -139,11 +143,9 @@ export class GameScene extends Phaser.Scene {
           const halfT = effectiveWallThickness / 2;
 
           const drawBrickWallSegment = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
-            // Fundo do tijolo (vermelho terracota)
             wallGraphics.fillStyle(0x991b1b, 1);
             wallGraphics.fillRect(bx, by, bw, bh);
 
-            // Linhas de argamassa entre os tijolos
             wallGraphics.lineStyle(1, 0xfecaca, 0.9);
             if (isVertical) {
               wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx, by + bh * 0.33, bx + bw, by + bh * 0.33));
