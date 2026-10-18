@@ -123,6 +123,10 @@ export class GameScene extends Phaser.Scene {
       const segmentLength = this.cellSize - effectiveWallThickness;
 
       const drawBrickSegment = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
+        // Drop shadow cast towards bottom-right
+        wallGraphics.fillStyle(0x000000, 0.3);
+        wallGraphics.fillRect(bx + 1.5, by + 1.5, bw, bh);
+
         // Fill background with solid dark mortar color first
         wallGraphics.fillStyle(0x1a0505, 1);
         wallGraphics.fillRect(bx, by, bw, bh);
@@ -146,12 +150,6 @@ export class GameScene extends Phaser.Scene {
 
           wallGraphics.fillStyle(0x991b1b, 1);
           wallGraphics.fillRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
-          
-          // Subtle shadow on bottom-right for 3D depth
-          wallGraphics.fillStyle(0x000000, 0.2);
-          wallGraphics.fillRect(sx + 1, sy + sh - 2.5, sw - 2, 1.5);
-          wallGraphics.fillRect(sx + sw - 2.5, sy + 1, 1.5, sh - 2);
-
           wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
           wallGraphics.strokeRect(sx, sy, sw, sh);
         }
@@ -175,16 +173,15 @@ export class GameScene extends Phaser.Scene {
         for (let c = 0; c <= this.mazeData.cols; c++) {
           const vx = offsetX + c * this.cellSize;
           const vy = offsetY + r * this.cellSize;
+
+          // Drop shadow for corner pillars
+          wallGraphics.fillStyle(0x000000, 0.3);
+          wallGraphics.fillRect(vx - halfT + 1.5, vy - halfT + 1.5, effectiveWallThickness, effectiveWallThickness);
+
           wallGraphics.fillStyle(0x1a0505, 1);
           wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
           wallGraphics.fillStyle(0x991b1b, 1);
           wallGraphics.fillRect(vx - halfT + 0.5, vy - halfT + 0.5, effectiveWallThickness - 1, effectiveWallThickness - 1);
-          
-          // Subtle shadow on corner pillars
-          wallGraphics.fillStyle(0x000000, 0.2);
-          wallGraphics.fillRect(vx - halfT + 1, vy + halfT - 2, effectiveWallThickness - 2, 1.5);
-          wallGraphics.fillRect(vx + halfT - 2, vy - halfT + 1, 1.5, effectiveWallThickness - 2);
-
           wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
           wallGraphics.strokeRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
         }
