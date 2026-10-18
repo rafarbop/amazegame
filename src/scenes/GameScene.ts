@@ -120,14 +120,11 @@ export class GameScene extends Phaser.Scene {
 
     if (theme.id === 'marble') {
       const halfT = effectiveWallThickness / 2;
-      const segmentLength = this.cellSize - effectiveWallThickness;
 
       const drawBrickSegment = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
-        // Multi-layer fading soft drop shadow cast towards bottom-right
-        for (let s = 4; s >= 1; s--) {
-          wallGraphics.fillStyle(0x000000, 0.08 * s);
-          wallGraphics.fillRect(bx + s, by + s, bw, bh);
-        }
+        // Soft drop shadow cast towards bottom-right
+        wallGraphics.fillStyle(0x000000, 0.25);
+        wallGraphics.fillRect(bx + 1.5, by + 1.5, bw, bh);
 
         // Fill background with solid dark mortar color first
         wallGraphics.fillStyle(0x1a0505, 1);
@@ -163,31 +160,18 @@ export class GameScene extends Phaser.Scene {
           const x = offsetX + c * this.cellSize;
           const y = offsetY + r * this.cellSize;
 
-          if (cell.top) drawBrickSegment(x + halfT, y - halfT, segmentLength, effectiveWallThickness, false);
-          if (cell.bottom) drawBrickSegment(x + halfT, y + this.cellSize - halfT, segmentLength, effectiveWallThickness, false);
-          if (cell.left) drawBrickSegment(x - halfT, y + halfT, effectiveWallThickness, segmentLength, true);
-          if (cell.right) drawBrickSegment(x + this.cellSize - halfT, y + halfT, effectiveWallThickness, segmentLength, true);
-        }
-      }
-
-      // Draw clean intersection corner pillars at every grid vertex matching the square brick style
-      for (let r = 0; r <= this.mazeData.rows; r++) {
-        for (let c = 0; c <= this.mazeData.cols; c++) {
-          const vx = offsetX + c * this.cellSize;
-          const vy = offsetY + r * this.cellSize;
-
-          // Multi-layer fading soft drop shadow for corner pillars
-          for (let s = 4; s >= 1; s--) {
-            wallGraphics.fillStyle(0x000000, 0.08 * s);
-            wallGraphics.fillRect(vx - halfT + s, vy - halfT + s, effectiveWallThickness, effectiveWallThickness);
+          if (cell.top) {
+            drawBrickSegment(x, y - halfT, this.cellSize, effectiveWallThickness, false);
           }
-
-          wallGraphics.fillStyle(0x1a0505, 1);
-          wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
-          wallGraphics.fillStyle(0x991b1b, 1);
-          wallGraphics.fillRect(vx - halfT + 0.5, vy - halfT + 0.5, effectiveWallThickness - 1, effectiveWallThickness - 1);
-          wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
-          wallGraphics.strokeRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
+          if (cell.bottom) {
+            drawBrickSegment(x, y + this.cellSize - halfT, this.cellSize, effectiveWallThickness, false);
+          }
+          if (cell.left) {
+            drawBrickSegment(x - halfT, y, effectiveWallThickness, this.cellSize, true);
+          }
+          if (cell.right) {
+            drawBrickSegment(x + this.cellSize - halfT, y, effectiveWallThickness, this.cellSize, true);
+          }
         }
       }
     } else {
