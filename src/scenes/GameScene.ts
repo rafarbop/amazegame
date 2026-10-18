@@ -122,33 +122,32 @@ export class GameScene extends Phaser.Scene {
       const halfT = effectiveWallThickness / 2;
       const segmentLength = this.cellSize - effectiveWallThickness;
 
-      const drawBrick = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
+      const drawBrickSegment = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
         // Fill background with solid dark mortar color first
         wallGraphics.fillStyle(0x1a0505, 1);
         wallGraphics.fillRect(bx, by, bw, bh);
 
-        const brickCount = 2;
-        const mortarSize = 1.0;
-        if (isVertical) {
-          const totalH = bh;
-          const segH = (totalH - mortarSize * (brickCount - 1)) / brickCount;
-          for (let i = 0; i < brickCount; i++) {
-            const sy = by + i * (segH + mortarSize);
-            wallGraphics.fillStyle(0x991b1b, 1);
-            wallGraphics.fillRect(bx, sy, bw, segH);
-            wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
-            wallGraphics.strokeRect(bx, sy, bw, segH);
+        const brickSize = effectiveWallThickness;
+        const count = isVertical ? Math.round(bh / brickSize) : Math.round(bw / brickSize);
+
+        for (let i = 0; i < count; i++) {
+          let sx = bx;
+          let sy = by;
+          let sw = bw;
+          let sh = bh;
+
+          if (isVertical) {
+            sy = by + i * brickSize;
+            sh = brickSize;
+          } else {
+            sx = bx + i * brickSize;
+            sw = brickSize;
           }
-        } else {
-          const totalW = bw;
-          const segW = (totalW - mortarSize * (brickCount - 1)) / brickCount;
-          for (let i = 0; i < brickCount; i++) {
-            const sx = bx + i * (segW + mortarSize);
-            wallGraphics.fillStyle(0x991b1b, 1);
-            wallGraphics.fillRect(sx, by, segW, bh);
-            wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
-            wallGraphics.strokeRect(sx, by, segW, bh);
-          }
+
+          wallGraphics.fillStyle(0x991b1b, 1);
+          wallGraphics.fillRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
+          wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
+          wallGraphics.strokeRect(sx, sy, sw, sh);
         }
       };
 
@@ -158,14 +157,14 @@ export class GameScene extends Phaser.Scene {
           const x = offsetX + c * this.cellSize;
           const y = offsetY + r * this.cellSize;
 
-          if (cell.top) drawBrick(x + halfT, y - halfT, segmentLength, effectiveWallThickness, false);
-          if (cell.bottom) drawBrick(x + halfT, y + this.cellSize - halfT, segmentLength, effectiveWallThickness, false);
-          if (cell.left) drawBrick(x - halfT, y + halfT, effectiveWallThickness, segmentLength, true);
-          if (cell.right) drawBrick(x + this.cellSize - halfT, y + halfT, effectiveWallThickness, segmentLength, true);
+          if (cell.top) drawBrickSegment(x + halfT, y - halfT, segmentLength, effectiveWallThickness, false);
+          if (cell.bottom) drawBrickSegment(x + halfT, y + this.cellSize - halfT, segmentLength, effectiveWallThickness, false);
+          if (cell.left) drawBrickSegment(x - halfT, y + halfT, effectiveWallThickness, segmentLength, true);
+          if (cell.right) drawBrickSegment(x + this.cellSize - halfT, y + halfT, effectiveWallThickness, segmentLength, true);
         }
       }
 
-      // Draw clean intersection corner pillars at every grid vertex matching the dark mortar style
+      // Draw clean intersection corner pillars at every grid vertex matching the square brick style
       for (let r = 0; r <= this.mazeData.rows; r++) {
         for (let c = 0; c <= this.mazeData.cols; c++) {
           const vx = offsetX + c * this.cellSize;
