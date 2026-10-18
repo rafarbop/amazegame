@@ -10,37 +10,52 @@ export class MazeRenderer {
     cellSize: number,
     theme: any
   ): void {
-    const effectiveWallThickness = theme.id === 'marble' ? Math.max(6, Math.floor(cellSize * 0.28)) : 3;
+    const effectiveWallThickness = theme.id === 'marble' ? Math.max(6, Math.floor(cellSize * 0.22)) : 3;
     const wallGraphics = scene.add.graphics();
 
     if (theme.id === 'marble') {
       const halfT = effectiveWallThickness / 2;
-      const bricksPerCell = 4;
-      const brickSize = cellSize / bricksPerCell;
 
-      const drawWallLine = (startX: number, startY: number, length: number, isVertical: boolean) => {
-        const count = Math.round(length / brickSize);
-        for (let i = 0; i < count; i++) {
-          const bx = isVertical ? startX : startX + i * brickSize;
-          const by = isVertical ? startY + i * brickSize : startY;
+      // Helper to draw a sleek, polished marble/stone wall segment with a bevel effect
+      const drawMarbleWallSegment = (startX: number, startY: number, length: number, isVertical: boolean) => {
+        // Drop shadow
+        wallGraphics.fillStyle(0x000000, 0.25);
+        if (isVertical) {
+          wallGraphics.fillRect(startX - halfT + 2, startY, effectiveWallThickness, length);
+        } else {
+          wallGraphics.fillRect(startX, startY - halfT + 2, length, effectiveWallThickness);
+        }
 
-          // Shadow
-          for (let s = 3; s >= 1; s--) {
-            wallGraphics.fillStyle(0x000000, 0.05 * s);
-            wallGraphics.fillRect(bx + s, by + s, brickSize, effectiveWallThickness);
-          }
+        // Base stone color (rich deep marble tone)
+        wallGraphics.fillStyle(0x450a0a, 1); // Dark burgundy/stone base
+        if (isVertical) {
+          wallGraphics.fillRect(startX - halfT, startY, effectiveWallThickness, length);
+        } else {
+          wallGraphics.fillRect(startX, startY - halfT, length, effectiveWallThickness);
+        }
 
-          // Mortar background
-          wallGraphics.fillStyle(0x1a0505, 1);
-          wallGraphics.fillRect(bx, by, brickSize, effectiveWallThickness);
+        // Inner polished marble face
+        wallGraphics.fillStyle(0x7f1d1d, 1);
+        if (isVertical) {
+          wallGraphics.fillRect(startX - halfT + 1, startY, effectiveWallThickness - 2, length);
+        } else {
+          wallGraphics.fillRect(startX, startY - halfT + 1, length, effectiveWallThickness - 2);
+        }
 
-          // Brick face
-          wallGraphics.fillStyle(0x991b1b, 1);
-          wallGraphics.fillRect(bx + 0.5, by + 0.5, brickSize - 1, effectiveWallThickness - 1);
+        // Subtle top/left highlight for polished 3D bevel look
+        wallGraphics.fillStyle(0xfca5a5, 0.35);
+        if (isVertical) {
+          wallGraphics.fillRect(startX - halfT + 1, startY, 1, length);
+        } else {
+          wallGraphics.fillRect(startX, startY - halfT + 1, length, 1);
+        }
 
-          // Outline
-          wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
-          wallGraphics.strokeRect(bx, by, brickSize, effectiveWallThickness);
+        // Outer crisp border
+        wallGraphics.lineStyle(1, 0x270303, 0.9);
+        if (isVertical) {
+          wallGraphics.strokeRect(startX - halfT, startY, effectiveWallThickness, length);
+        } else {
+          wallGraphics.strokeRect(startX, startY - halfT, length, effectiveWallThickness);
         }
       };
 
@@ -51,57 +66,21 @@ export class MazeRenderer {
           const y = offsetY + r * cellSize;
 
           if (cell.top) {
-            drawWallLine(x, y - halfT, cellSize, false);
+            drawMarbleWallSegment(x, y, cellSize, false);
           }
           if (cell.bottom) {
-            drawWallLine(x, y + cellSize - halfT, cellSize, false);
+            drawMarbleWallSegment(x, y + cellSize, cellSize, false);
           }
           if (cell.left) {
-            const count = Math.round(cellSize / brickSize);
-            for (let i = 0; i < count; i++) {
-              const bx = x - halfT;
-              const by = y + i * brickSize;
-
-              for (let s = 3; s >= 1; s--) {
-                wallGraphics.fillStyle(0x000000, 0.05 * s);
-                wallGraphics.fillRect(bx + s, by + s, effectiveWallThickness, brickSize);
-              }
-
-              wallGraphics.fillStyle(0x1a0505, 1);
-              wallGraphics.fillRect(bx, by, effectiveWallThickness, brickSize);
-
-              wallGraphics.fillStyle(0x991b1b, 1);
-              wallGraphics.fillRect(bx + 0.5, by + 0.5, effectiveWallThickness - 1, brickSize - 1);
-
-              wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
-              wallGraphics.strokeRect(bx, by, effectiveWallThickness, brickSize);
-            }
+            drawMarbleWallSegment(x, y, cellSize, true);
           }
           if (cell.right) {
-            const count = Math.round(cellSize / brickSize);
-            for (let i = 0; i < count; i++) {
-              const bx = x + cellSize - halfT;
-              const by = y + i * brickSize;
-
-              for (let s = 3; s >= 1; s--) {
-                wallGraphics.fillStyle(0x000000, 0.05 * s);
-                wallGraphics.fillRect(bx + s, by + s, effectiveWallThickness, brickSize);
-              }
-
-              wallGraphics.fillStyle(0x1a0505, 1);
-              wallGraphics.fillRect(bx, by, effectiveWallThickness, brickSize);
-
-              wallGraphics.fillStyle(0x991b1b, 1);
-              wallGraphics.fillRect(bx + 0.5, by + 0.5, effectiveWallThickness - 1, brickSize - 1);
-
-              wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
-              wallGraphics.strokeRect(bx, by, effectiveWallThickness, brickSize);
-            }
+            drawMarbleWallSegment(x + cellSize, y, cellSize, true);
           }
         }
       }
 
-      // Add harmonious dark stone corner/junction caps ONLY at true orthogonal intersections
+      // Add clean pillar caps at orthogonal intersections for a majestic structural finish
       for (let r = 0; r <= mazeData.rows; r++) {
         for (let c = 0; c <= mazeData.cols; c++) {
           const cells = mazeData.cells;
@@ -118,15 +97,24 @@ export class MazeRenderer {
             const vx = offsetX + c * cellSize;
             const vy = offsetY + r * cellSize;
 
-            for (let s = 3; s >= 1; s--) {
-              wallGraphics.fillStyle(0x000000, 0.06 * s);
-              wallGraphics.fillRect(vx - halfT + s, vy - halfT + s, effectiveWallThickness, effectiveWallThickness);
-            }
-            wallGraphics.fillStyle(0x1a0505, 1);
+            // Pillar shadow
+            wallGraphics.fillStyle(0x000000, 0.3);
+            wallGraphics.fillRect(vx - halfT + 2, vy - halfT + 2, effectiveWallThickness, effectiveWallThickness);
+
+            // Pillar base
+            wallGraphics.fillStyle(0x450a0a, 1);
             wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
-            wallGraphics.fillStyle(0x2d1515, 1);
-            wallGraphics.fillRect(vx - halfT + 0.5, vy - halfT + 0.5, effectiveWallThickness - 1, effectiveWallThickness - 1);
-            wallGraphics.lineStyle(0.5, 0x0f0202, 0.9);
+
+            // Pillar inner core
+            wallGraphics.fillStyle(0x7f1d1d, 1);
+            wallGraphics.fillRect(vx - halfT + 1, vy - halfT + 1, effectiveWallThickness - 2, effectiveWallThickness - 2);
+
+            // Pillar highlight
+            wallGraphics.fillStyle(0xfca5a5, 0.4);
+            wallGraphics.fillRect(vx - halfT + 1, vy - halfT + 1, effectiveWallThickness - 2, 1);
+
+            // Pillar border
+            wallGraphics.lineStyle(1, 0x270303, 0.9);
             wallGraphics.strokeRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
           }
         }
