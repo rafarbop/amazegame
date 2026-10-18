@@ -153,8 +153,84 @@ export class GameScene extends Phaser.Scene {
     const gfx = this.add.graphics();
     gfx.fillStyle(color, 1);
     gfx.lineStyle(2.5, 0xffffff, 0.95);
-    gfx.fillCircle(0, 0, size);
-    gfx.strokeCircle(0, 0, size);
+
+    if (skinId === 'cyan') {
+      gfx.fillCircle(0, 0, size);
+      gfx.strokeCircle(0, 0, size);
+      gfx.lineStyle(1.5, 0x81e6d9, 0.8);
+      gfx.strokeCircle(0, 0, size * 1.3);
+      gfx.fillStyle(0xffffff, 0.7);
+      gfx.fillCircle(-size * 0.3, -size * 0.3, size * 0.25);
+    } else if (skinId === 'ruby') {
+      gfx.beginPath();
+      gfx.moveTo(0, -size * 1.35);
+      gfx.lineTo(size * 1.1, 0);
+      gfx.lineTo(0, size * 1.35);
+      gfx.lineTo(-size * 1.1, 0);
+      gfx.closePath();
+      gfx.fillPath();
+      gfx.strokePath();
+
+      gfx.fillStyle(0xff8787, 0.9);
+      gfx.fillCircle(0, 0, size * 0.45);
+      gfx.fillStyle(0xffffff, 0.8);
+      gfx.fillCircle(0, -size * 0.3, size * 0.2);
+    } else if (skinId === 'gold') {
+      gfx.fillCircle(0, 0, size * 0.75);
+      gfx.strokeCircle(0, 0, size * 0.75);
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2;
+        gfx.lineStyle(3, color, 1);
+        gfx.lineBetween(
+          Math.cos(angle) * size * 0.3,
+          Math.sin(angle) * size * 0.3,
+          Math.cos(angle) * size * 1.45,
+          Math.sin(angle) * size * 1.45
+        );
+      }
+      gfx.fillStyle(0xffffff, 0.95);
+      gfx.fillCircle(0, 0, size * 0.35);
+    } else if (skinId === 'amethyst') {
+      const sides = 6;
+      gfx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const angle = (i * 2 * Math.PI) / sides;
+        const px = Math.cos(angle) * size;
+        const py = Math.sin(angle) * size;
+        if (i === 0) gfx.moveTo(px, py);
+        else gfx.lineTo(px, py);
+      }
+      gfx.closePath();
+      gfx.fillPath();
+      gfx.strokePath();
+
+      gfx.lineStyle(1.5, 0xe9d8fd, 0.9);
+      gfx.strokeCircle(0, 0, size * 0.55);
+      gfx.fillStyle(0xd6bcfa, 0.9);
+      gfx.fillCircle(0, 0, size * 0.25);
+    } else if (skinId === 'emerald') {
+      const sides = 8;
+      gfx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const angle = (i * 2 * Math.PI) / sides + Math.PI / 8;
+        const px = Math.cos(angle) * size;
+        const py = Math.sin(angle) * size;
+        if (i === 0) gfx.moveTo(px, py);
+        else gfx.lineTo(px, py);
+      }
+      gfx.closePath();
+      gfx.fillPath();
+      gfx.strokePath();
+
+      gfx.lineStyle(2, 0xc6f6d5, 0.8);
+      gfx.strokeCircle(0, 0, size * 0.65);
+      gfx.fillStyle(0x9ae6b4, 0.9);
+      gfx.fillCircle(0, 0, size * 0.3);
+    } else {
+      gfx.fillCircle(0, 0, size);
+      gfx.strokeCircle(0, 0, size);
+    }
+
     container.add(gfx);
     return container;
   }
