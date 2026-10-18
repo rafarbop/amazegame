@@ -158,6 +158,19 @@ export class GameScene extends Phaser.Scene {
           if (cell.right) drawBrick(x + this.cellSize - halfT, y, effectiveWallThickness, this.cellSize, true);
         }
       }
+
+      // Draw clean intersection corner pillars at every grid vertex to resolve overlapping gaps
+      const halfT = effectiveWallThickness / 2;
+      for (let r = 0; r <= this.mazeData.rows; r++) {
+        for (let c = 0; c <= this.mazeData.cols; c++) {
+          const vx = offsetX + c * this.cellSize;
+          const vy = offsetY + r * this.cellSize;
+          wallGraphics.fillStyle(0x991b1b, 1);
+          wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
+          wallGraphics.lineStyle(0.5, 0xfecaca, 0.9);
+          wallGraphics.strokeRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
+        }
+      }
     } else {
       wallGraphics.lineStyle(effectiveWallThickness, theme.wallColor, 1);
       for (let r = 0; r < this.mazeData.rows; r++) {
