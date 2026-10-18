@@ -120,7 +120,6 @@ export class GameScene extends Phaser.Scene {
 
     if (theme.id === 'marble') {
       const halfT = effectiveWallThickness / 2;
-      // Define bricks per cell so they divide cellSize evenly
       const bricksPerCell = 4;
       const brickSize = this.cellSize / bricksPerCell;
 
@@ -207,30 +206,39 @@ export class GameScene extends Phaser.Scene {
         }
       }
 
-      // Add decorative intersection columns/pillars ONLY where multiple walls meet (intersections/junctions)
+      // Add distinctive concrete/stone columns ONLY at wall intersections (junctions/corners)
       for (let r = 0; r <= this.mazeData.rows; r++) {
         for (let c = 0; c <= this.mazeData.cols; c++) {
           const cells = this.mazeData.cells;
           let wallCount = 0;
-          if (r < this.mazeData.rows && c < this.mazeData.cols && cells[r][c].top) wallCount++;
-          if (r < this.mazeData.rows && c > 0 && cells[r][c - 1].top) wallCount++;
-          if (r < this.mazeData.rows && c < this.mazeData.cols && cells[r][c].left) wallCount++;
-          if (r > 0 && c < this.mazeData.cols && cells[r - 1][c].left) wallCount++;
+          
+          // Check surrounding cells to see if walls meet at vertex (r, c)
+          const hasTop = r < this.mazeData.rows && c < this.mazeData.cols && cells[r][c].top;
+          const hasBottom = r > 0 && c < this.mazeData.cols && cells[r - 1][c].top;
+          const hasLeft = r < this.mazeData.rows && c < this.mazeData.cols && cells[r][c].left;
+          const hasRight = r < this.mazeData.rows && c > 0 && cells[r][c - 1].left;
 
-          // If 2 or more walls meet at this vertex, render a decorative pillar/column
+          if (hasTop) wallCount++;
+          if (hasBottom) wallCount++;
+          if (hasLeft) wallCount++;
+          if (hasRight) wallCount++;
+
+          // If multiple walls meet (intersection / corner), render concrete column
           if (wallCount >= 2) {
             const vx = offsetX + c * this.cellSize;
             const vy = offsetY + r * this.cellSize;
 
             for (let s = 3; s >= 1; s--) {
-              wallGraphics.fillStyle(0x000000, 0.06 * s);
+              wallGraphics.fillStyle(0x000000, 0.08 * s);
               wallGraphics.fillRect(vx - halfT + s, vy - halfT + s, effectiveWallThickness, effectiveWallThickness);
             }
-            wallGraphics.fillStyle(0x1a0505, 1);
+            // Concrete base color
+            wallGraphics.fillStyle(0x334155, 1);
             wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
-            wallGraphics.fillStyle(0x991b1b, 1);
+            // Concrete inner face
+            wallGraphics.fillStyle(0x64748b, 1);
             wallGraphics.fillRect(vx - halfT + 0.5, vy - halfT + 0.5, effectiveWallThickness - 1, effectiveWallThickness - 1);
-            wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
+            wallGraphics.lineStyle(0.5, 0x1e293b, 0.9);
             wallGraphics.strokeRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
           }
         }
@@ -427,7 +435,6 @@ export class GameScene extends Phaser.Scene {
     this.add.text(listBtn.x, btnY, '🏰 Fases', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
     listBtn.on('pointerdown', () => { SoundManager.playButton(); this.scene.start('LevelSelectScene'); });
 
-    0; // placeholder for any trailing code or syntax correctness
     const retryBtn = this.add.rectangle(hasNextLevel ? screenWidth / 2 : screenWidth / 2 + 95, btnY, btnWidth, 42, 0x3182ce, 1).setInteractive({ useHandCursor: true });
     this.add.text(retryBtn.x, btnY, '🔄 Repetir', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
     retryBtn.on('pointerdown', () => { SoundManager.playButton(); this.restartGame(); });
