@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { generateChallengingMaze, FineMazeData } from '../maze';
+import { generateChallengingMaze, FineMazeData, calculateShortestPath } from '../maze';
 import { SaveManager, AVAILABLE_SKINS, AVAILABLE_THEMES } from '../save';
 import { SoundManager } from '../audio';
 import { GameHUD } from './game/GameHUD';
@@ -34,6 +34,8 @@ export class GameScene extends Phaser.Scene {
   private timerText!: Phaser.GameObjects.Text;
   private stepsText!: Phaser.GameObjects.Text;
   private starsText!: Phaser.GameObjects.Text;
+  private pathGraphics!: Phaser.GameObjects.Graphics;
+  private timeFrozen: boolean = false;
 
   constructor() {
     super('GameScene');
@@ -54,6 +56,7 @@ export class GameScene extends Phaser.Scene {
     this.isGameActive = false;
     this.steps = 0;
     this.elapsedTime = 0;
+    this.timeFrozen = false;
 
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
@@ -97,6 +100,9 @@ export class GameScene extends Phaser.Scene {
     this.starsText = hud.starsText;
     this.timerText = hud.timerText;
 
+    // Path graphics for compass relic
+    this.pathGraphics = this.add.graphics();
+
     // Floor
     const floorGraphics = this.add.graphics();
     floorGraphics.fillStyle(theme.floorColor, 1);
@@ -132,6 +138,9 @@ export class GameScene extends Phaser.Scene {
     this.playerAura = this.add.circle(playerPixelX, playerPixelY, this.cellSize * 0.46, skin.auraColor, 0.45);
     this.playerContainer = this.createDistinctPlayerAvatar(playerPixelX, playerPixelY, this.cellSize * 0.38, skin.id, skin.color);
 
+    // Relic button if player has any compass, time_freeze or extra_wing
+    this.createRelicUI(screenWidth, hudHeight);
+
     // Controls
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
@@ -145,6 +154,76 @@ export class GameScene extends Phaser.Scene {
 
     GameModals.showReadyModal(this, screenWidth, screenHeight, this.currentLevel, this.mazeData.optimalSteps, () => {
       this.startGameSession();
+    });
+  }
+
+  private createRelicUI(screenWidth: number, hudHeight: number) {
+    const saveData = SaveManager.load();
+    const compassCount = saveData.inventory['compass'] || 0;
+    const freezeCount = saveData.inventory['time_freeze'] || 0;
+
+    if (compassCount > 0) {
+      const btn = this.add.rectangle(screenWidth - 190, 35, 75, 32, 0x2b6cb0, 1).setInteractive({ useHandCursor: true });
+      btn.setStrokeStyle(1, 0x63b3ed);
+      this.add.text(screenWidth - 190, 35, `🧭 (${compassCount})`, { fontSize: '12px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
+
+      btn.on('pointerdown', () => {
+        if (compassCount > 0 && this.isGameActive && !this.hasWon) {
+          SoundManager.playButton();
+          saveData.inventory['compass'] = compassCount - 1;
+          SaveManager.save(saveData);
+          this.useCompassRelic();
+          btn.destroy();
+        }
+      });
+    } else if (freezeCount > 0) {
+      const btn = this.add.rectangle(screenWidth - 190, 35, 75, 32, 0x4a5568, 1).setInteractive({ useHandCursor: true });
+      btn.setStrokeStyle(1, 0xa0aec0);
+      this.add.text(screenWidth - 190, 35, `❄️ (${freezeCount})`, { fontSize: '12px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
+
+      btn.on('pointerdown', () => {
+        if (freezeCount > 0 && this.isGameActive && !this.hasWon) {
+          SoundManager.playButton();
+          saveData.inventory['time_freeze'] = freezeCount - 1;
+          SaveManager.save(saveData);
+          this.useTimeFreezeRelic();
+          btn.destroy();
+        }
+      });
+    }
+  }
+
+  private useCompassRelic() {
+    const path = calculateShortestPath(this.mazeData.cells, this.mazeData.rows, this.mazeData.cols, this.playerPos.x, this.playerPos.y, this.mazeData.endX, this.mazeData.endY);
+    const offsetX = this.data.get('offsetX') as number;
+    const offsetY = this.data.get('offsetY') as number;
+
+    this.pathGraphics.clear();
+    this.pathGraphics.lineStyle(4, 0x63b3ed, 0.85);
+    this.pathGraphics.beginPath();
+
+    path.forEach((pt, idx) => {
+      const px = offsetX + pt.x * this.cellSize + this.cellSize / 2;
+      const py = offsetY + pt.y * this.cellSize + this.cellSize / 2;
+      if (idx === 0) this.pathGraphics.moveTo(px, py);
+      else this.pathGraphics.lineTo(px, py);
+    });
+    this.pathGraphics.strokePath();
+
+    this.time.delayedCall(4000, () => {
+      this.pathGraphics.clear();
+    });
+  }
+
+  private useTimeFreezeRelic() {
+    this.timeFrozen = true;
+    const freezeText = this.add.text(this.cameras.main.width / 2, 100, '❄️ TEMPO CONGELADO por 15s!', {
+      fontSize: '16px', color: '#63b3ed', backgroundColor: '#1a202c', padding: { x: 12, y: 6 }, fontStyle: 'bold'
+    }).setOrigin(0.5);
+
+    this.time.delayedCall(15000, () => {
+      this.timeFrozen = false;
+      freezeText.destroy();
     });
   }
 
@@ -256,7 +335,7 @@ export class GameScene extends Phaser.Scene {
     this.timerEvent = this.time.addEvent({
       delay: 1000,
       callback: () => {
-        if (!this.hasWon && this.isGameActive) {
+        if (!this.hasWon && this.isGameActive && !this.timeFrozen) {
           this.elapsedTime++;
           this.updateHUDText();
         }
