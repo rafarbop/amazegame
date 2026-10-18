@@ -285,6 +285,20 @@ export class ShopScene extends Phaser.Scene {
     const previewX = screenWidth / 2 - 320;
     const swatch = this.add.rectangle(previewX, y, 42, 42, theme.floorColor, 1);
     swatch.setStrokeStyle(2, theme.wallColor);
+
+    if (theme.id === 'marble') {
+      // Mini palace border preview matching our new majestic wall style
+      const miniGfx = this.add.graphics();
+      miniGfx.setPosition(previewX, y);
+      miniGfx.fillStyle(0x7f1d1d, 1);
+      miniGfx.fillRect(-21, -21, 42, 5); // top
+      miniGfx.fillRect(-21, 16, 42, 5);  // bottom
+      miniGfx.fillRect(-21, -21, 5, 42);  // left
+      miniGfx.fillRect(16, -21, 5, 42);  // right
+      miniGfx.fillStyle(0xfca5a5, 0.6);
+      miniGfx.fillRect(-21, -21, 42, 1);  // highlight
+    }
+
     const swatchExit = this.add.circle(previewX + 10, y + 10, 5, theme.exitColor);
 
     this.add
