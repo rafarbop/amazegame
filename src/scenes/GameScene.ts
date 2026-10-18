@@ -127,15 +127,28 @@ export class GameScene extends Phaser.Scene {
           const halfT = effectiveWallThickness / 2;
 
           const drawBrick = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
-            wallGraphics.fillStyle(0x991b1b, 1);
-            wallGraphics.fillRect(bx, by, bw, bh);
-            wallGraphics.lineStyle(1, 0xfecaca, 0.9);
+            const brickCount = 3;
+            const mortarSize = 1.5;
             if (isVertical) {
-              wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx, by + bh * 0.33, bx + bw, by + bh * 0.33));
-              wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx, by + bh * 0.66, bx + bw, by + bh * 0.66));
+              const totalH = bh;
+              const segH = (totalH - mortarSize * (brickCount - 1)) / brickCount;
+              for (let i = 0; i < brickCount; i++) {
+                const sy = by + i * (segH + mortarSize);
+                wallGraphics.fillStyle(0x991b1b, 1);
+                wallGraphics.fillRect(bx, sy, bw, segH);
+                wallGraphics.lineStyle(0.5, 0xfecaca, 0.9);
+                wallGraphics.strokeRect(bx, sy, bw, segH);
+              }
             } else {
-              wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx + bw * 0.33, by, bx + bw * 0.33, by + bh));
-              wallGraphics.strokeLineShape(new Phaser.Geom.Line(bx + bw * 0.66, by, bx + bw * 0.66, by + bh));
+              const totalW = bw;
+              const segW = (totalW - mortarSize * (brickCount - 1)) / brickCount;
+              for (let i = 0; i < brickCount; i++) {
+                const sx = bx + i * (segW + mortarSize);
+                wallGraphics.fillStyle(0x991b1b, 1);
+                wallGraphics.fillRect(sx, by, segW, bh);
+                wallGraphics.lineStyle(0.5, 0xfecaca, 0.9);
+                wallGraphics.strokeRect(sx, by, segW, bh);
+              }
             }
           };
 
