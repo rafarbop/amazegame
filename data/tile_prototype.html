@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hydraulic Tile Pattern Prototype</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    canvas {
+      border: 3px solid #38b2ac;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      background: #f4f1ea;
+    }
+    h2 {
+      margin-bottom: 10px;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Protótipo de Cerâmica / Azulejo Hidráulico</h2>
+  <canvas id="tileCanvas" width="400" height="400"></canvas>
+  <p>Padrão geométrico decorativo inspirado em azulejos clássicos.</p>
+
+  <script>
+    const canvas = document.getElementById('tileCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const tileSize = 100;
+    const rows = 4;
+    const cols = 4;
+
+    function drawTile(x, y, size, isAlternate) {
+      // 1. Base da cerâmica
+      ctx.fillStyle = isAlternate ? '#ede8df' : '#f7f5f0';
+      ctx.fillRect(x, y, size, size);
+
+      // 2. Rejunte externo
+      ctx.strokeStyle = '#b5aca0';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, size, size);
+
+      // 3. Padrão Geométrico Decorativo (Estilo Hidráulico / Estrela Central)
+      const cx = x + size / 2;
+      const cy = y + size / 2;
+      const r = size * 0.35;
+
+      // Moldura interna
+      ctx.strokeStyle = '#991b1b'; // Terracota / Vinho
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 10, y + 10, size - 20, size - 20);
+
+      // Estrela / Losango central
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Detalhes nos cantos
+      ctx.fillStyle = '#7f1d1d';
+      const cornerSize = 12;
+      ctx.fillRect(x + 4, y + 4, cornerSize, cornerSize);
+      ctx.fillRect(x + size - 4 - cornerSize, y + 4, cornerSize, cornerSize);
+      ctx.fillRect(x + 4, y + size - 4 - cornerSize, cornerSize, cornerSize);
+      ctx.fillRect(x + size - 4 - cornerSize, y + size - 4 - cornerSize, cornerSize, cornerSize);
+    }
+
+    // Renderiza a grade de azulejos
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        drawTile(c * tileSize, r * tileSize, tileSize, (r + c) % 2 === 0);
+      }
+    }
+  </script>
+</body>
+</html>
