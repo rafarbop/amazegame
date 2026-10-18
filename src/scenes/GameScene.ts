@@ -12,7 +12,6 @@ export class GameScene extends Phaser.Scene {
 
   private mazeData!: FineMazeData;
   private cellSize: number = 24;
-  private wallThickness: number = 3;
   private playerPos = { x: 0, y: 0 };
   private playerContainer!: Phaser.GameObjects.Container;
   private playerAura!: Phaser.GameObjects.Arc;
