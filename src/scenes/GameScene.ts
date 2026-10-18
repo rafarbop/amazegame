@@ -123,9 +123,11 @@ export class GameScene extends Phaser.Scene {
       const segmentLength = this.cellSize - effectiveWallThickness;
 
       const drawBrickSegment = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
-        // Drop shadow cast towards bottom-right
-        wallGraphics.fillStyle(0x000000, 0.3);
-        wallGraphics.fillRect(bx + 1.5, by + 1.5, bw, bh);
+        // Multi-layer fading soft drop shadow cast towards bottom-right
+        for (let s = 4; s >= 1; s--) {
+          wallGraphics.fillStyle(0x000000, 0.08 * s);
+          wallGraphics.fillRect(bx + s, by + s, bw, bh);
+        }
 
         // Fill background with solid dark mortar color first
         wallGraphics.fillStyle(0x1a0505, 1);
@@ -174,9 +176,11 @@ export class GameScene extends Phaser.Scene {
           const vx = offsetX + c * this.cellSize;
           const vy = offsetY + r * this.cellSize;
 
-          // Drop shadow for corner pillars
-          wallGraphics.fillStyle(0x000000, 0.3);
-          wallGraphics.fillRect(vx - halfT + 1.5, vy - halfT + 1.5, effectiveWallThickness, effectiveWallThickness);
+          // Multi-layer fading soft drop shadow for corner pillars
+          for (let s = 4; s >= 1; s--) {
+            wallGraphics.fillStyle(0x000000, 0.08 * s);
+            wallGraphics.fillRect(vx - halfT + s, vy - halfT + s, effectiveWallThickness, effectiveWallThickness);
+          }
 
           wallGraphics.fillStyle(0x1a0505, 1);
           wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
