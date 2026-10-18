@@ -165,13 +165,15 @@ export class GameScene extends Phaser.Scene {
         }
       }
 
-      // Draw clean intersection corner pillars at every grid vertex to resolve overlapping gaps
+      // Draw clean intersection corner pillars at every grid vertex matching the dark mortar style
       for (let r = 0; r <= this.mazeData.rows; r++) {
         for (let c = 0; c <= this.mazeData.cols; c++) {
           const vx = offsetX + c * this.cellSize;
           const vy = offsetY + r * this.cellSize;
-          wallGraphics.fillStyle(0x991b1b, 1);
+          wallGraphics.fillStyle(0x1a0505, 1);
           wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
+          wallGraphics.fillStyle(0x991b1b, 1);
+          wallGraphics.fillRect(vx - halfT + 1, vy - halfT + 1, effectiveWallThickness - 2, effectiveWallThickness - 2);
           wallGraphics.lineStyle(0.5, 0xfecaca, 1);
           wallGraphics.strokeRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
         }
