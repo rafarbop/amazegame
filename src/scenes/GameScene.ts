@@ -127,7 +127,7 @@ export class GameScene extends Phaser.Scene {
           const halfT = effectiveWallThickness / 2;
 
           const drawBrick = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
-            const brickCount = 3;
+            const brickCount = 2;
             const mortarSize = 1.5;
             if (isVertical) {
               const totalH = bh;
@@ -136,7 +136,7 @@ export class GameScene extends Phaser.Scene {
                 const sy = by + i * (segH + mortarSize);
                 wallGraphics.fillStyle(0x991b1b, 1);
                 wallGraphics.fillRect(bx, sy, bw, segH);
-                wallGraphics.lineStyle(0.5, 0xfecaca, 0.9);
+                wallGraphics.lineStyle(0.5, 0xfecaca, 1);
                 wallGraphics.strokeRect(bx, sy, bw, segH);
               }
             } else {
@@ -146,7 +146,7 @@ export class GameScene extends Phaser.Scene {
                 const sx = bx + i * (segW + mortarSize);
                 wallGraphics.fillStyle(0x991b1b, 1);
                 wallGraphics.fillRect(sx, by, segW, bh);
-                wallGraphics.lineStyle(0.5, 0xfecaca, 0.9);
+                wallGraphics.lineStyle(0.5, 0xfecaca, 1);
                 wallGraphics.strokeRect(sx, by, segW, bh);
               }
             }
@@ -167,7 +167,7 @@ export class GameScene extends Phaser.Scene {
           const vy = offsetY + r * this.cellSize;
           wallGraphics.fillStyle(0x991b1b, 1);
           wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
-          wallGraphics.lineStyle(0.5, 0xfecaca, 0.9);
+          wallGraphics.lineStyle(0.5, 0xfecaca, 1);
           wallGraphics.strokeRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
         }
       }
