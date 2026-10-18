@@ -120,38 +120,31 @@ export class GameScene extends Phaser.Scene {
 
     if (theme.id === 'marble') {
       const halfT = effectiveWallThickness / 2;
-      const verticalSegmentLength = this.cellSize - effectiveWallThickness;
+      // Define bricks per cell so they divide cellSize evenly
+      const bricksPerCell = 4;
+      const brickSize = this.cellSize / bricksPerCell;
 
-      const drawBrickSegment = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
-        // Soft drop shadow cast towards bottom-right
-        wallGraphics.fillStyle(0x000000, 0.2);
-        wallGraphics.fillRect(bx + 1.5, by + 1.5, bw, bh);
-
-        // Fill background with solid dark mortar color first
-        wallGraphics.fillStyle(0x1a0505, 1);
-        wallGraphics.fillRect(bx, by, bw, bh);
-
-        const brickSize = effectiveWallThickness;
-        const count = isVertical ? Math.round(bh / brickSize) : Math.round(bw / brickSize);
-
+      const drawWallLine = (startX: number, startY: number, length: number, isVertical: boolean) => {
+        const count = Math.round(length / brickSize);
         for (let i = 0; i < count; i++) {
-          let sx = bx;
-          let sy = by;
-          let sw = bw;
-          let sh = bh;
+          const bx = isVertical ? startX : startX + i * brickSize;
+          const by = isVertical ? startY + i * brickSize : startY;
 
-          if (isVertical) {
-            sy = by + i * brickSize;
-            sh = brickSize;
-          } else {
-            sx = bx + i * brickSize;
-            sw = brickSize;
-          }
+          // Shadow
+          wallGraphics.fillStyle(0x000000, 0.2);
+          wallGraphics.fillRect(bx + 1, by + 1, brickSize, effectiveWallThickness);
 
+          // Mortar background
+          wallGraphics.fillStyle(0x1a0505, 1);
+          wallGraphics.fillRect(bx, by, brickSize, effectiveWallThickness);
+
+          // Brick face
           wallGraphics.fillStyle(0x991b1b, 1);
-          wallGraphics.fillRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
+          wallGraphics.fillRect(bx + 0.5, by + 0.5, brickSize - 1, effectiveWallThickness - 1);
+
+          // Outline
           wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
-          wallGraphics.strokeRect(sx, sy, sw, sh);
+          wallGraphics.strokeRect(bx, by, brickSize, effectiveWallThickness);
         }
       };
 
@@ -161,19 +154,50 @@ export class GameScene extends Phaser.Scene {
           const x = offsetX + c * this.cellSize;
           const y = offsetY + r * this.cellSize;
 
-          // Horizontal walls span full cell width
           if (cell.top) {
-            drawBrickSegment(x, y - halfT, this.cellSize, effectiveWallThickness, false);
+            drawWallLine(x, y - halfT, this.cellSize, false);
           }
           if (cell.bottom) {
-            drawBrickSegment(x, y + this.cellSize - halfT, this.cellSize, effectiveWallThickness, false);
+            drawWallLine(x, y + this.cellSize - halfT, this.cellSize, false);
           }
-          // Vertical walls are shortened to fit cleanly between horizontal walls
           if (cell.left) {
-            drawBrickSegment(x - halfT, y + halfT, effectiveWallThickness, verticalSegmentLength, true);
+            // Draw vertical wall oriented along height by swapping dimensions in rendering or rotating logic
+            const count = Math.round(this.cellSize / brickSize);
+            for (let i = 0; i < count; i++) {
+              const bx = x - halfT;
+              const by = y + i * brickSize;
+
+              wallGraphics.fillStyle(0x000000, 0.2);
+              wallGraphics.fillRect(bx + 1, by + 1, effectiveWallThickness, brickSize);
+
+              wallGraphics.fillStyle(0x1a0505, 1);
+              wallGraphics.fillRect(bx, by, effectiveWallThickness, brickSize);
+
+              wallGraphics.fillStyle(0x991b1b, 1);
+              wallGraphics.fillRect(bx + 0.5, by + 0.5, effectiveWallThickness - 1, brickSize - 1);
+
+              wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
+              wallGraphics.strokeRect(bx, by, effectiveWallThickness, brickSize);
+            }
           }
           if (cell.right) {
-            drawBrickSegment(x + this.cellSize - halfT, y + halfT, effectiveWallThickness, verticalSegmentLength, true);
+            const count = Math.round(this.cellSize / brickSize);
+            for (let i = 0; i < count; i++) {
+              const bx = x + this.cellSize - halfT;
+              const by = y + i * brickSize;
+
+              wallGraphics.fillStyle(0x000000, 0.2);
+              wallGraphics.fillRect(bx + 1, by + 1, effectiveWallThickness, brickSize);
+
+              wallGraphics.fillStyle(0x1a0505, 1);
+              wallGraphics.fillRect(bx, by, effectiveWallThickness, brickSize);
+
+              wallGraphics.fillStyle(0x991b1b, 1);
+              wallGraphics.fillRect(bx + 0.5, by + 0.5, effectiveWallThickness - 1, brickSize - 1);
+
+              wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
+              wallGraphics.strokeRect(bx, by, effectiveWallThickness, brickSize);
+            }
           }
         }
       }
