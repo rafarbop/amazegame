@@ -173,7 +173,7 @@ export class GameScene extends Phaser.Scene {
           wallGraphics.fillStyle(0x1a0505, 1);
           wallGraphics.fillRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
           wallGraphics.fillStyle(0x991b1b, 1);
-          wallGraphics.fillRect(vx - halfT + 1, vy - halfT + 1, effectiveWallThickness - 2, effectiveWallThickness - 2);
+          wallGraphics.fillRect(vx - halfT + 0.5, vy - halfT + 0.5, effectiveWallThickness - 1, effectiveWallThickness - 1);
           wallGraphics.lineStyle(0.5, 0x450a0a, 0.9);
           wallGraphics.strokeRect(vx - halfT, vy - halfT, effectiveWallThickness, effectiveWallThickness);
         }
