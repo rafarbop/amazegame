@@ -128,7 +128,7 @@ export class GameScene extends Phaser.Scene {
         wallGraphics.fillRect(bx, by, bw, bh);
 
         const brickCount = 2;
-        const mortarSize = 1.5;
+        const mortarSize = 1.0;
         if (isVertical) {
           const totalH = bh;
           const segH = (totalH - mortarSize * (brickCount - 1)) / brickCount;
