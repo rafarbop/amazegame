@@ -120,10 +120,11 @@ export class GameScene extends Phaser.Scene {
 
     if (theme.id === 'marble') {
       const halfT = effectiveWallThickness / 2;
+      const verticalSegmentLength = this.cellSize - effectiveWallThickness;
 
       const drawBrickSegment = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
         // Soft drop shadow cast towards bottom-right
-        wallGraphics.fillStyle(0x000000, 0.25);
+        wallGraphics.fillStyle(0x000000, 0.2);
         wallGraphics.fillRect(bx + 1.5, by + 1.5, bw, bh);
 
         // Fill background with solid dark mortar color first
@@ -160,17 +161,19 @@ export class GameScene extends Phaser.Scene {
           const x = offsetX + c * this.cellSize;
           const y = offsetY + r * this.cellSize;
 
+          // Horizontal walls span full cell width
           if (cell.top) {
             drawBrickSegment(x, y - halfT, this.cellSize, effectiveWallThickness, false);
           }
           if (cell.bottom) {
             drawBrickSegment(x, y + this.cellSize - halfT, this.cellSize, effectiveWallThickness, false);
           }
+          // Vertical walls are shortened to fit cleanly between horizontal walls
           if (cell.left) {
-            drawBrickSegment(x - halfT, y, effectiveWallThickness, this.cellSize, true);
+            drawBrickSegment(x - halfT, y + halfT, effectiveWallThickness, verticalSegmentLength, true);
           }
           if (cell.right) {
-            drawBrickSegment(x + this.cellSize - halfT, y, effectiveWallThickness, this.cellSize, true);
+            drawBrickSegment(x + this.cellSize - halfT, y + halfT, effectiveWallThickness, verticalSegmentLength, true);
           }
         }
       }
