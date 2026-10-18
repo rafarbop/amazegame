@@ -127,6 +127,10 @@ export class GameScene extends Phaser.Scene {
           const halfT = effectiveWallThickness / 2;
 
           const drawBrick = (bx: number, by: number, bw: number, bh: number, isVertical: boolean) => {
+            // Fill background with solid mortar color first
+            wallGraphics.fillStyle(0x551010, 1);
+            wallGraphics.fillRect(bx, by, bw, bh);
+
             const brickCount = 2;
             const mortarSize = 1.5;
             if (isVertical) {
