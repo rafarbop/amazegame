@@ -344,17 +344,17 @@ export class GameScene extends Phaser.Scene {
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
 
-    const overlay = this.add.rectangle(screenWidth / 2, screenHeight / 2, screenWidth, screenHeight, 0x000000, 0.75);
+    this.add.rectangle(screenWidth / 2, screenHeight / 2, screenWidth, screenHeight, 0x000000, 0.75);
     const modalBox = this.add.rectangle(screenWidth / 2, screenHeight / 2, 470, 310, 0x1a202c, 1);
     modalBox.setStrokeStyle(3, 0x48bb78);
 
-    const title = this.add.text(screenWidth / 2, screenHeight / 2 - 105, '🎉 Fase Concluída!', {
+    this.add.text(screenWidth / 2, screenHeight / 2 - 105, '🎉 Fase Concluída!', {
       fontSize: '26px', color: '#48bb78', fontFamily: 'Segoe UI, sans-serif', fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    const starsDisplay = this.add.text(screenWidth / 2, screenHeight / 2 - 65, '⭐️'.repeat(finalStars), { fontSize: '28px' }).setOrigin(0.5);
+    this.add.text(screenWidth / 2, screenHeight / 2 - 65, '⭐️'.repeat(finalStars), { fontSize: '28px' }).setOrigin(0.5);
 
-    const statsInfo = this.add.text(
+    this.add.text(
       screenWidth / 2,
       screenHeight / 2 - 5,
       `👣 Seus Passos: ${this.steps} (Ótimo: ${this.mazeData.optimalSteps})\n⏱️ Tempo: ${this.formatTime(this.elapsedTime)}\n🪙 Recompensa: +${result.coinsEarned} Maze Coins!`,

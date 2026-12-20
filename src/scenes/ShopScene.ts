@@ -4,7 +4,6 @@ import { SoundManager } from '../audio';
 
 export class ShopScene extends Phaser.Scene {
   private activeTab: 'skins' | 'themes' | 'relics' = 'skins';
-  private coinText!: Phaser.GameObjects.Text;
 
   constructor() {
     super('ShopScene');
@@ -43,7 +42,7 @@ export class ShopScene extends Phaser.Scene {
     const coins = SaveManager.getCoins();
     const coinBg = this.add.rectangle(screenWidth - 100, 35, 140, 36, 0x1e293b, 0.9);
     coinBg.setStrokeStyle(1, 0xd97706);
-    this.coinText = this.add
+    this.add
       .text(screenWidth - 100, 35, `🪙 ${coins}`, {
         fontSize: '15px',
         color: '#fbbf24',
@@ -247,7 +246,7 @@ export class ShopScene extends Phaser.Scene {
       .rectangle(screenWidth / 2 + 320, y, 120, 36, isEquipped ? 0x2f855a : isUnlocked ? 0x3182ce : 0xd69e2e, 1)
       .setInteractive({ useHandCursor: !isEquipped });
 
-    const btnText = this.add
+    this.add
       .text(
         screenWidth / 2 + 320,
         y,
@@ -299,7 +298,7 @@ export class ShopScene extends Phaser.Scene {
       miniGfx.fillRect(-21, -21, 42, 1);  // highlight
     }
 
-    const swatchExit = this.add.circle(previewX + 10, y + 10, 5, theme.exitColor);
+    this.add.circle(previewX + 10, y + 10, 5, theme.exitColor);
 
     this.add
       .text(screenWidth / 2 - 280, y - 12, theme.name, {
@@ -322,7 +321,7 @@ export class ShopScene extends Phaser.Scene {
       .rectangle(screenWidth / 2 + 320, y, 120, 36, isEquipped ? 0x2f855a : isUnlocked ? 0x3182ce : 0xd69e2e, 1)
       .setInteractive({ useHandCursor: !isEquipped });
 
-    const btnText = this.add
+    this.add
       .text(
         screenWidth / 2 + 320,
         y,
@@ -377,7 +376,7 @@ export class ShopScene extends Phaser.Scene {
       .rectangle(screenWidth / 2 + 320, y, 120, 36, canBuy ? 0xd69e2e : 0x4a5568, 1)
       .setInteractive({ useHandCursor: canBuy });
 
-    const btnText = this.add
+    this.add
       .text(screenWidth / 2 + 320, y, canBuy ? `🪙 ${relic.price}` : 'Cheio', {
         fontSize: '13px',
         color: '#ffffff',

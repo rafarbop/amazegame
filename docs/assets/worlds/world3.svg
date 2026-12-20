@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" width="100%" height="100%">
+  <defs>
+    <radialGradient id="torchLight" cx="45%" cy="50%" r="35%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#f59e0b" stop-opacity="0.6"/>
+      <stop offset="70%" stop-color="#b45309" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0.98"/>
+    </radialGradient>
+    <filter id="glow3">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Complete Darkness Background -->
+  <rect width="600" height="340" rx="12" fill="#020617"/>
+
+  <!-- Torch Light Cone Radius (Fog of War) -->
+  <circle cx="270" cy="180" r="180" fill="url(#torchLight)"/>
+
+  <!-- Maze Walls Visible only within torch radius -->
+  <g stroke="#78350f" stroke-width="4" stroke-linecap="round">
+    <path d="M180,260 H270 V180 H360 V100 H440"/>
+    <path d="M210,180 V120 H270"/>
+    <path d="M300,240 V180"/>
+  </g>
+
+  <!-- Player Holding Torch -->
+  <g transform="translate(270, 180)">
+    <circle cx="0" cy="0" r="14" fill="#38b2ac"/>
+    <circle cx="0" cy="0" r="7" fill="#e6fffa"/>
+    <!-- Torch Flame -->
+    <path d="M14,-6 C18,-18 26,-12 20,-24 C14,-16 12,-10 14,-6 Z" fill="#ef4444" filter="url(#glow3)"/>
+    <circle cx="17" cy="-12" r="4" fill="#facc15"/>
+  </g>
+
+  <!-- Items in Darkness -->
+  <!-- Brasa Primordial -->
+  <g transform="translate(190, 130)" filter="url(#glow3)">
+    <circle cx="0" cy="0" r="14" fill="#7c2d12" stroke="#ea580c" stroke-width="2"/>
+    <text x="0" y="5" font-size="14" text-anchor="middle">🔥</text>
+  </g>
+
+  <!-- Olho de Hórus -->
+  <g transform="translate(370, 140)" filter="url(#glow3)">
+    <circle cx="0" cy="0" r="14" fill="#1e1b4b" stroke="#6366f1" stroke-width="2"/>
+    <text x="0" y="5" font-size="14" text-anchor="middle">👁️</text>
+  </g>
+
+  <!-- Orbe do Trovão -->
+  <g transform="translate(430, 220)" filter="url(#glow3)">
+    <circle cx="0" cy="0" r="14" fill="#713f12" stroke="#eab308" stroke-width="2"/>
+    <text x="0" y="5" font-size="14" text-anchor="middle">⚡</text>
+  </g>
+
+  <!-- Torch Fuel Meter Bar -->
+  <g transform="translate(380, 285)">
+    <rect x="0" y="0" width="180" height="20" rx="10" fill="#1e293b" stroke="#ea580c" stroke-width="1.5"/>
+    <rect x="2" y="2" width="120" height="16" rx="8" fill="#f97316"/>
+    <text x="90" y="15" font-family="Segoe UI, sans-serif" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">🔥 TOCHA: 65%</text>
+  </g>
+
+  <!-- World Badge -->
+  <rect x="24" y="24" width="140" height="32" rx="6" fill="#1e293b" stroke="#f97316" stroke-width="1.5"/>
+  <text x="94" y="45" font-family="Segoe UI, sans-serif" font-size="14" fill="#fb923c" font-weight="bold" text-anchor="middle">MUNDO 3</text>
+</svg>

@@ -376,3 +376,37 @@ public openDoor(door: DoorWall): void {
 4. **Passo 4 (Mundo 2 - Gameplay & Inventário):** Renderizar chaves, portas e bolsa no HUD de `GameScene.ts`, habilitar aba do Mundo 2 em `LevelSelectScene.ts`.
 5. **Passo 5 (Asas de Pégaso - Modo Salto Manual):** Implementar ativação manual com Espaço/E, anel de mira e cancelamento com ESC.
 6. **Passo 6 (Modo Contínuo):** Implementar `ContinuousScene.ts` e liberar botão no `MenuScene.ts`.
+
+---
+
+## 📚 7. Especificações Complementares (consolidado de `docs/SPECS.md`)
+
+### 7.1 Gerador Core (`src/maze.ts`)
+- **Representação de Paredes Finas:** Grade construída por arestas de célula (`top`, `right`, `bottom`, `left`).
+- **Recursive Backtracker com Stack:** Geração de árvore geradora garantindo conectividade completa a partir de `(0, rows - 1)`.
+- **Curva de Braiding Inverso (densidade de loops):**
+  - Fases 1–6: Alta (8% até 6%), reduzindo penalidade de becos sem saída no início.
+  - Fases 7–14: Moderada (5,5% até 3,75%).
+  - Fases 15–22: Baixa (3,2% até 1,5%), introduzindo becos reais.
+  - Fases 23+: Estrutura de árvore rígida (0,5%–1,5%), maximizando dificuldade topológica.
+- **Seleção de Saída Espacial vs. Topológica:**
+  - BFS calcula passos topológicos exigindo distância de Manhattan $\ge 0.55 \times (\text{rows} + \text{cols})$.
+  - Evita que o portal de saída nasça separado por apenas 1 parede do início.
+- **Viewport Clamp & Progressão Pós-Clamp:**
+  - Tamanho físico limitado a `MAX_GRID_ROWS = 33` e `MAX_GRID_COLS = 43` para preservar visibilidade.
+  - A partir da fase 23, a dificuldade escala via metas mais rígidas de `minOptimalSteps` (até 320 passos) e taxas de loop próximas de zero.
+
+### 7.2 Cobertura de Testes (`src/maze.test.ts`)
+1. Alocação válida da grade e integridade de limites.
+2. Vedação do perímetro externo.
+3. Consistência de arestas compartilhadas entre células adjacentes.
+4. Solubilidade 100% verificada via BFS.
+5. Separação espacial de Manhattan entre entrada e saída.
+6. Monotonicidade da curva de braiding inverso entre faixas de fases.
+7. Limites de viewport clamp e progressão de passos pós-clamp.
+
+### 7.3 Roadmap Adicional (Fases 2 a 5)
+- **Fase 2 (Mundo 2 — Chaves, Portas e Asas):** Inserir porta trancada em ponto de gargalo entre 40% e 70% do caminho mínimo BFS e posicionar a chave em um beco acessível antes do gargalo.
+- **Fase 3 (Mundo 3 — Catacumbas & Fog of War):** Raio de visão dinâmico via blend modes ou máscara no Phaser; tochas/luzes que expandem temporariamente a visão; pulso direcional da bússola quando parado por > 1,5 s.
+- **Fase 4 (Mundo 4 — Labirinto Vivo & Perigos):** Paredes móveis e perigos patrulhando (A* ou rotas fixas); integração da Ampulheta para congelar elementos dinâmicos por 5 s.
+- **Fase 5 (Polimento & Performance):** Em grades $33 \times 43$, agrupar renderização das paredes em um único `RenderTexture` para evitar quedas de FPS no WebGL mobile; feedback háptico com `navigator.vibrate`.

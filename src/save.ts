@@ -199,7 +199,7 @@ export class SaveManager {
 
   public static buyRelic(relicId: string, price: number, maxStock: number): boolean {
     const data = this.load();
-    const currentStock = data.inventory[relicid] || 0;
+    const currentStock = data.inventory[relicId] || 0;
     if (data.coins >= price && currentStock < maxStock) {
       data.coins -= price;
       data.inventory[relicId] = currentStock + 1;
