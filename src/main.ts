@@ -11,6 +11,10 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 650,
   parent: 'game-container',
   backgroundColor: '#0f172a',
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
   scene: [MenuScene, WorldGuideScene, LevelSelectScene, ShopScene, GameScene],
   physics: {
     default: 'arcade',

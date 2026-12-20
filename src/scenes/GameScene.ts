@@ -26,6 +26,9 @@ export class GameScene extends Phaser.Scene {
   private isGameActive: boolean = false;
   private moveDelay: number = 125;
   private hasWon: boolean = false;
+  private touchDir = { dx: 0, dy: 0 };
+  private swipeStart: { x: number; y: number } | null = null;
+  private dpadContainer?: Phaser.GameObjects.Container;
 
   private steps: number = 0;
   private elapsedTime: number = 0;
@@ -51,6 +54,9 @@ export class GameScene extends Phaser.Scene {
     this.hasWon = false;
     this.canMove = true;
     this.isGameActive = false;
+    this.touchDir = { dx: 0, dy: 0 };
+    this.swipeStart = null;
+    this.dpadContainer = undefined;
     this.steps = 0;
     this.elapsedTime = 0;
 
@@ -141,6 +147,8 @@ export class GameScene extends Phaser.Scene {
         D: Phaser.Input.Keyboard.KeyCodes.D,
       }) as typeof this.wasd;
     }
+
+    this.setupTouchControls(screenWidth, screenHeight);
 
     GameModals.showReadyModal(this, screenWidth, screenHeight, this.currentLevel, this.mazeData.optimalSteps, () => {
       this.startGameSession();
@@ -252,6 +260,7 @@ export class GameScene extends Phaser.Scene {
 
   private startGameSession() {
     this.isGameActive = true;
+    this.dpadContainer?.setVisible(true);
     this.timerEvent = this.time.addEvent({
       delay: 1000,
       callback: () => {
@@ -270,16 +279,101 @@ export class GameScene extends Phaser.Scene {
     return `${mins < 10 ? `0${mins}` : mins}:${secs < 10 ? `0${secs}` : secs}`;
   }
 
+  private setupTouchControls(screenWidth: number, screenHeight: number) {
+    // Swipe gesture support on the maze area
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, currentlyOver: Phaser.GameObjects.GameObject[]) => {
+      if (!this.isGameActive || this.hasWon) return;
+      if (currentlyOver.length > 0) return;
+      this.swipeStart = { x: pointer.x, y: pointer.y };
+    });
+
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (!this.swipeStart) return;
+      const start = this.swipeStart;
+      this.swipeStart = null;
+      if (!this.isGameActive || this.hasWon || !this.canMove) return;
+
+      const diffX = pointer.x - start.x;
+      const diffY = pointer.y - start.y;
+      const minSwipe = 24;
+
+      if (Math.abs(diffX) < minSwipe && Math.abs(diffY) < minSwipe) return;
+
+      if (Math.abs(diffX) > Math.abs(diffY)) {
+        this.tryMove(diffX > 0 ? 1 : -1, 0);
+      } else {
+        this.tryMove(0, diffY > 0 ? 1 : -1);
+      }
+    });
+
+    // Virtual D-pad only on touch devices
+    if (!this.sys.game.device.input.touch) return;
+
+    const dpad = this.add.container(0, 0).setDepth(20).setVisible(false);
+    this.dpadContainer = dpad;
+
+    const baseX = screenWidth - 88;
+    const baseY = screenHeight - 88;
+    const offset = 44;
+    const btnSize = 40;
+
+    const buttons: Array<{ label: string; x: number; y: number; dx: number; dy: number }> = [
+      { label: '▲', x: baseX, y: baseY - offset, dx: 0, dy: -1 },
+      { label: '▼', x: baseX, y: baseY + offset, dx: 0, dy: 1 },
+      { label: '◀', x: baseX - offset, y: baseY, dx: -1, dy: 0 },
+      { label: '▶', x: baseX + offset, y: baseY, dx: 1, dy: 0 },
+    ];
+
+    for (const b of buttons) {
+      const bg = this.add
+        .rectangle(b.x, b.y, btnSize, btnSize, 0x1e293b, 0.55)
+        .setStrokeStyle(1.5, 0x38b2ac, 0.7)
+        .setInteractive();
+
+      const label = this.add
+        .text(b.x, b.y, b.label, {
+          fontSize: '18px',
+          color: '#e2e8f0',
+        })
+        .setOrigin(0.5)
+        .setAlpha(0.8);
+
+      dpad.add([bg, label]);
+
+      const press = () => {
+        if (!this.isGameActive || this.hasWon) return;
+        this.touchDir = { dx: b.dx, dy: b.dy };
+        bg.setFillStyle(0x38b2ac, 0.75);
+      };
+
+      const release = () => {
+        if (this.touchDir.dx === b.dx && this.touchDir.dy === b.dy) {
+          this.touchDir = { dx: 0, dy: 0 };
+        }
+        bg.setFillStyle(0x1e293b, 0.55);
+      };
+
+      bg.on('pointerdown', press);
+      bg.on('pointerup', release);
+      bg.on('pointerout', release);
+      bg.on('pointerupoutside', release);
+    }
+  }
+
   update() {
-    if (!this.isGameActive || this.hasWon || !this.canMove || !this.cursors) return;
+    if (!this.isGameActive || this.hasWon || !this.canMove) return;
 
     let dx = 0;
     let dy = 0;
 
-    if (this.cursors.left.isDown || this.wasd.A.isDown) dx = -1;
-    else if (this.cursors.right.isDown || this.wasd.D.isDown) dx = 1;
-    else if (this.cursors.up.isDown || this.wasd.W.isDown) dy = -1;
-    else if (this.cursors.down.isDown || this.wasd.S.isDown) dy = 1;
+    if (this.cursors && (this.cursors.left.isDown || this.wasd.A.isDown)) dx = -1;
+    else if (this.cursors && (this.cursors.right.isDown || this.wasd.D.isDown)) dx = 1;
+    else if (this.cursors && (this.cursors.up.isDown || this.wasd.W.isDown)) dy = -1;
+    else if (this.cursors && (this.cursors.down.isDown || this.wasd.S.isDown)) dy = 1;
+    else if (this.touchDir.dx !== 0 || this.touchDir.dy !== 0) {
+      dx = this.touchDir.dx;
+      dy = this.touchDir.dy;
+    }
 
     if (dx !== 0 || dy !== 0) {
       this.tryMove(dx, dy);
@@ -336,6 +430,9 @@ export class GameScene extends Phaser.Scene {
   private handleWin() {
     this.hasWon = true;
     this.isGameActive = false;
+    this.touchDir = { dx: 0, dy: 0 };
+    this.swipeStart = null;
+    this.dpadContainer?.setVisible(false);
     if (this.timerEvent) this.timerEvent.destroy();
     SoundManager.playVictory();
 
