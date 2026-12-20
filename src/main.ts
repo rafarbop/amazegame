@@ -13,7 +13,13 @@ const config: Phaser.Types.Core.GameConfig = {
   backgroundColor: '#0f172a',
   scale: {
     mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
+    autoCenter: Phaser.Scale.NO_CENTER,
+    width: 800,
+    height: 650,
+    max: {
+      width: 800,
+      height: 650,
+    },
   },
   scene: [MenuScene, WorldGuideScene, LevelSelectScene, ShopScene, GameScene],
   physics: {
