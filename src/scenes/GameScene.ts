@@ -2,15 +2,33 @@ import Phaser from 'phaser';
 import { generateChallengingMaze, FineMazeData } from '../maze';
 import { SaveManager, AVAILABLE_SKINS, AVAILABLE_THEMES } from '../save';
 import { SoundManager } from '../audio';
+import { isWorld2DebugSession } from '../worldAccess';
+import { WORLD_LEVEL_COUNTS } from '../worldConfig';
+import {
+  generateWorld2Maze,
+  getDoorCrossed,
+  type KeyColor,
+  type World2MazeData,
+} from '../world2Maze';
 import { GameHUD } from './game/GameHUD';
 import { GameModals } from './game/GameModals';
 import { MazeRenderer } from './game/MazeRenderer';
+
+const KEY_COLOR_BITS: Record<KeyColor, number> = {
+  red: 1,
+  blue: 2,
+  yellow: 4,
+};
 
 export class GameScene extends Phaser.Scene {
   private currentLevel: number = 1;
   private currentWorld: number = 1;
 
   private mazeData!: FineMazeData;
+  private world2MazeData: World2MazeData | null = null;
+  private playerKeysMask: number = 0;
+  private doorVisuals = new Map<number, Phaser.GameObjects.Rectangle>();
+  private keyVisuals = new Map<number, Phaser.GameObjects.Text>();
   private cellSize: number = 24;
   private playerPos = { x: 0, y: 0 };
   private playerContainer!: Phaser.GameObjects.Container;
@@ -38,6 +56,7 @@ export class GameScene extends Phaser.Scene {
   private timerText!: Phaser.GameObjects.Text;
   private stepsText!: Phaser.GameObjects.Text;
   private starsText!: Phaser.GameObjects.Text;
+  private keyStatusText?: Phaser.GameObjects.Text;
 
   constructor() {
     super('GameScene');
@@ -49,7 +68,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image('marble_floor', 'data/cobblestone_piso_256x256_seed374039.png');
+    this.load.svg('marble_floor', 'assets/marble-floor.svg', { width: 256, height: 256 });
   }
 
   create() {
@@ -63,11 +82,16 @@ export class GameScene extends Phaser.Scene {
     this.touchDpadEl = null;
     this.steps = 0;
     this.elapsedTime = 0;
+    this.playerKeysMask = 0;
+    this.world2MazeData = null;
+    this.doorVisuals.clear();
+    this.keyVisuals.clear();
 
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
 
-    this.mazeData = generateChallengingMaze(this.currentLevel);
+    this.world2MazeData = this.currentWorld === 2 ? generateWorld2Maze(this.currentLevel) : null;
+    this.mazeData = this.world2MazeData ?? generateChallengingMaze(this.currentLevel);
 
     const hudHeight = 70;
     const availableHeight = screenHeight - hudHeight - 25;
@@ -98,34 +122,46 @@ export class GameScene extends Phaser.Scene {
       this.mazeData.optimalSteps,
       () => {
         if (this.timerEvent) this.timerEvent.destroy();
-        this.scene.start('LevelSelectScene');
+        this.scene.start('LevelSelectScene', { world: this.currentWorld });
       },
-      () => this.restartGame()
+      () => this.restartGame(),
+      WORLD_LEVEL_COUNTS[this.currentWorld] ?? 30,
+      this.currentWorld === 2
     );
     this.stepsText = hud.stepsText;
     this.starsText = hud.starsText;
     this.timerText = hud.timerText;
+    this.keyStatusText = hud.keyStatusText;
 
     // Floor
     const floorGraphics = this.add.graphics();
     floorGraphics.fillStyle(theme.floorColor, 1);
     floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
 
-    if (theme.id === 'marble' && this.textures.exists('marble_floor')) {
-      this.add.tileSprite(
-        offsetX + mazePixelWidth / 2,
-        offsetY + mazePixelHeight / 2,
-        mazePixelWidth,
-        mazePixelHeight,
-        'marble_floor'
-      );
-    } else if (theme.id === 'marble') {
-      floorGraphics.fillStyle(0xf4f1ea, 1);
-      floorGraphics.fillRect(offsetX, offsetY, mazePixelWidth, mazePixelHeight);
+    if (theme.id === 'marble') {
+      if (this.textures.exists('marble_floor')) {
+        this.add.tileSprite(
+          offsetX + mazePixelWidth / 2,
+          offsetY + mazePixelHeight / 2,
+          mazePixelWidth,
+          mazePixelHeight,
+          'marble_floor'
+        ).setAlpha(0.9);
+      } else {
+        const tileSize = this.cellSize * 4;
+        floorGraphics.lineStyle(1, 0xd1d5db, 0.7);
+        for (let x = offsetX + tileSize; x < offsetX + mazePixelWidth; x += tileSize) {
+          floorGraphics.lineBetween(x, offsetY, x, offsetY + mazePixelHeight);
+        }
+        for (let y = offsetY + tileSize; y < offsetY + mazePixelHeight; y += tileSize) {
+          floorGraphics.lineBetween(offsetX, y, offsetX + mazePixelWidth, y);
+        }
+      }
     }
 
     // Render Walls using MazeRenderer
     MazeRenderer.renderMaze(this, this.mazeData, offsetX, offsetY, this.cellSize, theme);
+    this.renderWorld2Features(offsetX, offsetY);
 
     // Exit
     const endPixelX = offsetX + this.mazeData.endX * this.cellSize + this.cellSize / 2;
@@ -154,9 +190,50 @@ export class GameScene extends Phaser.Scene {
 
     this.setupTouchControls();
 
-    GameModals.showReadyModal(this, screenWidth, screenHeight, this.currentLevel, this.mazeData.optimalSteps, () => {
-      this.startGameSession();
-    });
+    GameModals.showReadyModal(
+      this,
+      screenWidth,
+      screenHeight,
+      this.currentLevel,
+      this.mazeData.optimalSteps,
+      this.currentWorld,
+      () => this.startGameSession()
+    );
+  }
+
+  private renderWorld2Features(offsetX: number, offsetY: number) {
+    if (!this.world2MazeData) return;
+
+    for (const door of this.world2MazeData.doors) {
+      const vertical = door.direction === 'left' || door.direction === 'right';
+      const x =
+        offsetX +
+        (door.x + (door.direction === 'right' ? 1 : vertical ? 0 : 0.5)) * this.cellSize;
+      const y =
+        offsetY +
+        (door.y + (door.direction === 'bottom' ? 1 : vertical ? 0.5 : 0)) * this.cellSize;
+      const visual = this.add
+        .rectangle(
+          x,
+          y,
+          vertical ? Math.max(5, this.cellSize * 0.18) : this.cellSize * 0.72,
+          vertical ? this.cellSize * 0.72 : Math.max(5, this.cellSize * 0.18),
+          0xef4444
+        )
+        .setDepth(10)
+        .setStrokeStyle(1, 0xfef2f2);
+      this.doorVisuals.set(door.id, visual);
+    }
+
+    for (const key of this.world2MazeData.keys) {
+      const x = offsetX + (key.x + 0.5) * this.cellSize;
+      const y = offsetY + (key.y + 0.5) * this.cellSize;
+      const visual = this.add
+        .text(x, y, '🔑', { fontSize: `${Math.max(12, this.cellSize * 0.7)}px` })
+        .setOrigin(0.5)
+        .setDepth(11);
+      this.keyVisuals.set(key.id, visual);
+    }
   }
 
   private createDistinctPlayerAvatar(x: number, y: number, size: number, skinId: string, color: number): Phaser.GameObjects.Container {
@@ -260,6 +337,30 @@ export class GameScene extends Phaser.Scene {
     this.stepsText.setText(`👣 Passos: ${this.steps} / ${this.mazeData.optimalSteps}`);
     const stars = this.calculateCurrentStars();
     this.starsText.setText('⭐️'.repeat(stars));
+    this.updateKeyStatus();
+  }
+
+  private updateKeyStatus() {
+    if (!this.keyStatusText || !this.world2MazeData) return;
+    const key = this.world2MazeData.keys[0];
+    const door = this.world2MazeData.doors.find((item) => item.color === key.color);
+    const status = door?.isOpen ? 'consumida' : key.collected ? 'disponível' : 'no labirinto';
+    const colorName = key.color === 'red' ? 'Vermelha' : key.color === 'blue' ? 'Azul' : 'Amarela';
+    this.keyStatusText.setText(`🔑 ${colorName}: ${status}`);
+  }
+
+  private collectWorld2Key(x: number, y: number) {
+    if (!this.world2MazeData) return;
+    const key = this.world2MazeData.keys.find(
+      (item) => !item.collected && item.x === x && item.y === y
+    );
+    if (!key) return;
+
+    key.collected = true;
+    this.playerKeysMask |= KEY_COLOR_BITS[key.color];
+    this.keyVisuals.get(key.id)?.destroy();
+    this.keyVisuals.delete(key.id);
+    SoundManager.playKeyPickup();
   }
 
   private startGameSession() {
@@ -453,10 +554,30 @@ export class GameScene extends Phaser.Scene {
     const nextY = this.playerPos.y + dy;
 
     if (nextX >= 0 && nextX < this.mazeData.cols && nextY >= 0 && nextY < this.mazeData.rows) {
+      const door = this.world2MazeData
+        ? getDoorCrossed(this.world2MazeData.doors, this.playerPos.x, this.playerPos.y, nextX, nextY)
+        : undefined;
+      if (door && !door.isOpen) {
+        const keyBit = KEY_COLOR_BITS[door.color];
+        if ((this.playerKeysMask & keyBit) === 0) {
+          SoundManager.playWallHit();
+          this.canMove = false;
+          this.time.delayedCall(this.moveDelay, () => { this.canMove = true; });
+          return;
+        }
+
+        this.playerKeysMask &= ~keyBit;
+        door.isOpen = true;
+        this.doorVisuals.get(door.id)?.destroy();
+        this.doorVisuals.delete(door.id);
+        SoundManager.playDoorOpen();
+      }
+
       this.playerPos.x = nextX;
       this.playerPos.y = nextY;
       this.steps++;
       SoundManager.playStep();
+      this.collectWorld2Key(nextX, nextY);
       this.updateHUDText();
 
       const offsetX = this.data.get('offsetX') as number;
@@ -493,7 +614,11 @@ export class GameScene extends Phaser.Scene {
     SoundManager.playVictory();
 
     const finalStars = this.calculateCurrentStars();
-    const result = SaveManager.recordVictory(this.currentWorld, this.currentLevel, finalStars);
+    const debugWorld2Session =
+      this.currentWorld === 2 && isWorld2DebugSession(SaveManager.load());
+    const result = debugWorld2Session
+      ? null
+      : SaveManager.recordVictory(this.currentWorld, this.currentLevel, finalStars);
     const screenWidth = this.cameras.main.width;
     const screenHeight = this.cameras.main.height;
 
@@ -510,17 +635,24 @@ export class GameScene extends Phaser.Scene {
     this.add.text(
       screenWidth / 2,
       screenHeight / 2 - 5,
-      `👣 Seus Passos: ${this.steps} (Ótimo: ${this.mazeData.optimalSteps})\n⏱️ Tempo: ${this.formatTime(this.elapsedTime)}\n🪙 Recompensa: +${result.coinsEarned} Maze Coins!`,
+      `👣 Seus Passos: ${this.steps} (Ótimo: ${this.mazeData.optimalSteps})\n⏱️ Tempo: ${this.formatTime(this.elapsedTime)}\n${
+        debugWorld2Session
+          ? '🧪 Modo de teste: progresso não salvo'
+          : `🪙 Recompensa: +${result?.coinsEarned ?? 0} Maze Coins!`
+      }`,
       { fontSize: '16px', color: '#e2e8f0', fontFamily: 'Segoe UI, sans-serif', align: 'center', lineSpacing: 8 }
     ).setOrigin(0.5);
 
-    const hasNextLevel = this.currentLevel < 30;
+    const hasNextLevel = this.currentLevel < (WORLD_LEVEL_COUNTS[this.currentWorld] ?? 30);
     const btnY = screenHeight / 2 + 85;
     const btnWidth = hasNextLevel ? 135 : 170;
 
     const listBtn = this.add.rectangle(hasNextLevel ? screenWidth / 2 - 148 : screenWidth / 2 - 95, btnY, btnWidth, 42, 0x334155, 1).setInteractive({ useHandCursor: true });
     this.add.text(listBtn.x, btnY, '🏰 Fases', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
-    listBtn.on('pointerdown', () => { SoundManager.playButton(); this.scene.start('LevelSelectScene'); });
+    listBtn.on('pointerdown', () => {
+      SoundManager.playButton();
+      this.scene.start('LevelSelectScene', { world: this.currentWorld });
+    });
 
     const retryBtn = this.add.rectangle(hasNextLevel ? screenWidth / 2 : screenWidth / 2 + 95, btnY, btnWidth, 42, 0x3182ce, 1).setInteractive({ useHandCursor: true });
     this.add.text(retryBtn.x, btnY, '🔄 Repetir', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);

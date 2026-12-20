@@ -1,12 +1,18 @@
 import Phaser from 'phaser';
 import { SaveManager } from '../save';
 import { SoundManager } from '../audio';
+import { isWorld2DebugSession, isWorld2Unlocked } from '../worldAccess';
+import { WORLD_LEVEL_COUNTS } from '../worldConfig';
 
 export class LevelSelectScene extends Phaser.Scene {
   private selectedWorld: number = 1;
 
   constructor() {
     super('LevelSelectScene');
+  }
+
+  init(data?: { world?: number }) {
+    this.selectedWorld = data?.world || 1;
   }
 
   create() {
@@ -89,9 +95,10 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createWorldTabs(screenWidth: number) {
+    const saveData = SaveManager.load();
     const worlds = [
       { id: 1, name: 'Mundo 1: Raciocínio Puro', unlocked: true },
-      { id: 2, name: 'Mundo 2: Chaves & Asas 🔒', unlocked: false },
+      { id: 2, name: 'Mundo 2: As Chaves Perdidas', unlocked: isWorld2Unlocked(saveData) },
       { id: 3, name: 'Mundo 3: Catacumbas Escuras 🔒', unlocked: false },
       { id: 4, name: 'Mundo 4: Labirinto Vivo 🔒', unlocked: false },
     ];
@@ -126,7 +133,12 @@ export class LevelSelectScene extends Phaser.Scene {
         })
         .setOrigin(0.5);
 
-      if (!w.unlocked) {
+      if (w.unlocked) {
+        tabBg.on('pointerdown', () => {
+          SoundManager.playButton();
+          this.scene.restart({ world: w.id });
+        });
+      } else {
         tabBg.on('pointerdown', () => {
           SoundManager.playButton();
           this.showWorldLockedToast(w.id);
@@ -137,7 +149,12 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private renderLevelGrid(screenWidth: number) {
     const saveData = SaveManager.load();
-    const highestUnlocked = saveData.highestUnlockedLevel;
+    const levelCount = WORLD_LEVEL_COUNTS[this.selectedWorld] ?? 30;
+    const highestUnlocked =
+      this.selectedWorld === 2 && isWorld2DebugSession(saveData)
+        ? levelCount
+        : saveData.highestUnlockedLevels[String(this.selectedWorld)] ??
+          (this.selectedWorld === 1 ? saveData.highestUnlockedLevel : 1);
 
     const startX = (screenWidth - 6 * 78) / 2 + 39;
     const startY = 205;
@@ -145,14 +162,14 @@ export class LevelSelectScene extends Phaser.Scene {
     const spacingX = 78;
     const spacingY = 75;
 
-    for (let i = 1; i <= 30; i++) {
+    for (let i = 1; i <= levelCount; i++) {
       const col = (i - 1) % cols;
       const row = Math.floor((i - 1) / cols);
       const x = startX + col * spacingX;
       const y = startY + row * spacingY;
 
       const isUnlocked = i <= highestUnlocked;
-      const score = SaveManager.getLevelScore(1, i);
+      const score = SaveManager.getLevelScore(this.selectedWorld, i);
 
       // Caixa da Fase mais compacta para caber 30 perfeitamente na tela
       const box = this.add
@@ -193,7 +210,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
         box.on('pointerdown', () => {
           SoundManager.playButton();
-          this.scene.start('GameScene', { level: i, world: 1 });
+          this.scene.start('GameScene', { level: i, world: this.selectedWorld });
         });
       } else {
         // Ícone de Cadeado

@@ -8,6 +8,7 @@ export class GameModals {
     screenHeight: number,
     level: number,
     optimalSteps: number,
+    world: number,
     onStart: () => void
   ) {
     const overlay = scene.add.rectangle(
@@ -20,7 +21,7 @@ export class GameModals {
     );
 
     const boxWidth = 460;
-    const boxHeight = 280;
+    const boxHeight = 320;
     const modalBox = scene.add.rectangle(
       screenWidth / 2,
       screenHeight / 2,
@@ -32,7 +33,7 @@ export class GameModals {
     modalBox.setStrokeStyle(3, 0x38b2ac);
 
     const title = scene.add
-      .text(screenWidth / 2, screenHeight / 2 - 85, `🌀 Fase ${level} • Pronto?`, {
+      .text(screenWidth / 2, screenHeight / 2 - 120, `🌀 Fase ${level} • Pronto?`, {
         fontSize: '24px',
         color: '#38b2ac',
         fontFamily: 'Segoe UI, sans-serif',
@@ -41,11 +42,14 @@ export class GameModals {
       .setOrigin(0.5);
 
     const threeStarLimit = Math.floor(optimalSteps * 1.1);
+    const worldDescription = world === 2
+      ? 'Mundo 2: As Chaves Perdidas\n\n🔑 Colete a chave vermelha e atravesse a porta correspondente.'
+      : 'Mundo 1: O Raciocínio Puro';
     const subtitle = scene.add
       .text(
         screenWidth / 2,
-        screenHeight / 2 - 20,
-        `Mundo 1: O Raciocínio Puro\n\n🎯 Rota Ótima: ${optimalSteps} passos\n⭐️⭐️⭐️ 3 Estrelas se concluir em até ${threeStarLimit} passos!`,
+        screenHeight / 2 - 10,
+        `${worldDescription}\n\n🎯 Rota Ótima: ${optimalSteps} passos\n⭐️⭐️⭐️ 3 Estrelas se concluir em até ${threeStarLimit} passos!`,
         {
           fontSize: '15px',
           color: '#cbd5e1',
@@ -57,11 +61,11 @@ export class GameModals {
       .setOrigin(0.5);
 
     const startBtn = scene.add
-      .rectangle(screenWidth / 2, screenHeight / 2 + 75, 220, 42, 0x319795, 1)
+      .rectangle(screenWidth / 2, screenHeight / 2 + 105, 220, 42, 0x319795, 1)
       .setInteractive({ useHandCursor: true });
 
     const startBtnText = scene.add
-      .text(screenWidth / 2, screenHeight / 2 + 75, '🧭 Iniciar Desafio!', {
+      .text(screenWidth / 2, screenHeight / 2 + 105, '🧭 Iniciar Desafio!', {
         fontSize: '16px',
         color: '#ffffff',
         fontFamily: 'Segoe UI, sans-serif',

@@ -9,8 +9,15 @@ export class GameHUD {
     currentLevel: number,
     optimalSteps: number,
     onHome: () => void,
-    onRestart: () => void
-  ): { stepsText: Phaser.GameObjects.Text; starsText: Phaser.GameObjects.Text; timerText: Phaser.GameObjects.Text } {
+    onRestart: () => void,
+    totalLevels: number = 30,
+    showKeyStatus: boolean = false
+  ): {
+    stepsText: Phaser.GameObjects.Text;
+    starsText: Phaser.GameObjects.Text;
+    timerText: Phaser.GameObjects.Text;
+    keyStatusText?: Phaser.GameObjects.Text;
+  } {
     const hudBg = scene.add.graphics();
     hudBg.fillStyle(0x1a202c, 0.95);
     hudBg.fillRect(0, 0, screenWidth, hudHeight);
@@ -37,7 +44,7 @@ export class GameHUD {
     });
 
     scene.add
-      .text(145, 35, `Fase ${currentLevel}/30`, {
+      .text(145, 35, `Fase ${currentLevel}/${totalLevels}`, {
         fontSize: '15px',
         color: '#38b2ac',
         fontFamily: 'Segoe UI, sans-serif',
@@ -66,6 +73,15 @@ export class GameHUD {
       fontStyle: 'bold',
     });
 
+    const keyStatusText = showKeyStatus
+      ? scene.add.text(225, 50, '🔑 Vermelha: no labirinto', {
+          fontSize: '12px',
+          color: '#fbbf24',
+          fontFamily: 'Segoe UI, sans-serif',
+          fontStyle: 'bold',
+        })
+      : undefined;
+
     const btnX = screenWidth - 65;
     const btnY = 35;
     const btnBg = scene.add
@@ -86,6 +102,6 @@ export class GameHUD {
       onRestart();
     });
 
-    return { stepsText, starsText, timerText };
+    return { stepsText, starsText, timerText, keyStatusText };
   }
 }

@@ -41,6 +41,17 @@
   - ⭐️⭐️: $\le 1.40 \times D$
   - ⭐️: Completar a fase
 
+### 🌍 Mundo 2: As Chaves Perdidas (30 Fases Planejadas)
+- **Plano de arquitetura e decisões:** [PLANO_MUNDO_2.md](./PLANO_MUNDO_2.md).
+- **Fatia inicial:** Fases 1 a 6 jogáveis; cada fase tem uma chave vermelha e uma porta vermelha. Não há itens de Pégaso nessas fases.
+- **Progressão de cores:** Fases 7–14 usam chaves vermelha e azul; fases 15–22 usam duas ou três cores; fases 23–30 podem usar as três cores. Cada cor aparece no máximo uma vez por fase como chave e porta.
+- **Tamanho:** Reutiliza a curva de grade do Mundo 1: 10x14–14x19, 15x20–20x27, 21x28–27x35 e 28x36–33x43.
+- **Chaves e portas:** A chave é coletada durante a tentativa, abre automaticamente a porta correspondente ao atravessá-la e é consumida. A porta permanece aberta até o fim da tentativa. Chaves não persistem no save nem entre fases.
+- **Gargalos:** Cada porta deve ocupar uma aresta-ponte real no grafo. Chaves ficam em zonas alcançáveis antes da porta; fases sequenciais só expõem a próxima zona após abrir a porta anterior.
+- **Rota e estrelas:** `D` é a menor rota válida do início à saída, incluindo coleta de chaves e travessia das portas. Aplicam-se os limites de 1,10×D para três estrelas e 1,40×D para duas.
+- **Fallback de geração:** Se a geração validada não conseguir três gargalos reais após tentativas limitadas, a fase usa no máximo duas portas. A dificuldade posterior pode crescer por tamanho, braiding e distância das chaves.
+- **Desbloqueio:** O Mundo 2 libera após concluir as 30 fases do Mundo 1. Em desenvolvimento local, `VITE_UNLOCK_ALL_WORLDS=true` pode liberar a seleção somente com `import.meta.env.DEV`; o bypass não altera o save e não existe em produção.
+
 ---
 
 ## 🎒 4. Mecânica de Inventário & Loadout (Mochila vs. Loja)
@@ -49,14 +60,14 @@ Para evitar poluição visual de telas de menu durante a corrida no labirinto, e
 
 ### A. Mochila de Fase (Coletáveis Nativos do Labirinto - Mundo 2)
 - Coletados passando por cima da célula no mapa:
-  - **Chaves Coloridas (🔑 Vermelha, Azul, Amarela):** Ficam no slot de chaves do HUD. Abrem automaticamente a porta correspondente ao encostar nela.
-  - **Asa de Pégaso (🪽):** Fica no slot de Asa do HUD. Ativada intencionalmente via **`SPACE`**, **`E`** ou clique no botão `[🪽 Usar Asa]`.
-- Se terminar a fase sem gastar a Asa nativa: ganha **+200 Coins bônus**.
+  - **Chaves Coloridas (🔑 Vermelha, Azul, Amarela):** Valem somente durante a fase e são consumidas ao atravessar a porta correspondente, que permanece aberta até o fim da tentativa.
+- Não haverá Asa de Pégaso nativa no Mundo 2.
 
 ### B. Relíquia Pré-Equipada (Comprada na Loja Mística)
 - **Seleção Prévia:** O jogador escolhe e equipa **1 única relíquia ativa** na Loja (`equippedRelic`: Bússola, Pena Extra ou Ampulheta).
 - **Slot Único no HUD:** Dentro da fase, se houver relíquia equipada e saldo no inventário, ela aparece como um botão de atalho `[Tecla Q]`.
 - **Anti-Exploit:** Apenas **1 ativação por fase**. Não existe menu de troca de itens durante a tentativa. Usar `extra_wing` comprada limita a fase a no máximo 2 estrelas (⭐️⭐️).
+- **Escopo:** `extra_wing` (Pena de Pégaso) fica adiada como relíquia geral da Loja, fora da fatia inicial do Mundo 2.
 
 ---
 
@@ -245,6 +256,7 @@ export interface PlayerSaveData {
   coins: number;
   levels: Record<string, LevelScore>;
   highestUnlockedLevel: number;
+  highestUnlockedLevels: Record<string, number>;
   equippedSkin: string;
   unlockedSkins: string[];
   equippedTheme: string;
@@ -255,49 +267,22 @@ export interface PlayerSaveData {
 }
 ```
 
-#### 2. Implementação Segura de `SaveManager.load()`:
-```typescript
-const DEFAULT_SAVE: PlayerSaveData = {
-  coins: 0,
-  levels: { 'w1_l1': { stars: 0, completed: false } },
-  highestUnlockedLevel: 1,
-  equippedSkin: 'cyan',
-  unlockedSkins: ['cyan'],
-  equippedTheme: 'classic',
-  unlockedThemes: ['classic'],
-  inventory: { 'compass': 0, 'extra_wing': 0, 'hourglass': 0 },
-  equippedRelic: null,
-  continuousBestScore: 0,
-};
-
-public static load(): PlayerSaveData {
-  if (this.cachedData) return this.cachedData;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      this.cachedData = {
-        ...DEFAULT_SAVE,
-        ...parsed,
-        inventory: { ...DEFAULT_SAVE.inventory, ...(parsed.inventory || {}) },
-        unlockedSkins: Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : DEFAULT_SAVE.unlockedSkins,
-        unlockedThemes: Array.isArray(parsed.unlockedThemes) ? parsed.unlockedThemes : DEFAULT_SAVE.unlockedThemes,
-        levels: parsed.levels || DEFAULT_SAVE.levels,
-      };
-      return this.cachedData!;
-    }
-  } catch {}
-  this.cachedData = { ...DEFAULT_SAVE };
-  return this.cachedData!;
-}
-```
+#### 2. Normalização Segura do Save
+- Criar novos objetos, arrays e registros de defaults a cada carga e reset; não compartilhar referências mutáveis entre saves.
+- Validar o objeto carregado do `localStorage` campo a campo antes de usá-lo. Valores numéricos devem ser inteiros seguros e não negativos; `highestUnlockedLevel` fica entre 1 e 30, e `highestUnlockedLevels` mantém o progresso por mundo (Mundo 1: 1–30; Mundo 2: 1–6 nesta fatia).
+- Migrar saves antigos usando `highestUnlockedLevel` como o progresso do Mundo 1; não alterar esse campo legado ao avançar no Mundo 2.
+- Aceitar apenas registros de fase com chaves `wN_lN`, `completed` booleano e estrelas limitadas a 0–3. Garantir que `w1_l1` exista.
+- Filtrar entradas inválidas de inventário e listas de desbloqueios, mesclando o inventário padrão e garantindo skin/tema inicial.
+- Usar defaults para JSON inválido, formato raiz inválido ou campos incompatíveis. Aplicar a mesma normalização antes de atualizar o cache e persistir com `save()`.
 
 ---
 
-### 🔹 ETAPA 5.3: Mundo 2 — As Chaves Perdidas & Atalhos Celestiais
-- **Arquivos a Modificar/Criar:** `src/maze.ts`, `src/scenes/GameScene.ts`, `src/scenes/LevelSelectScene.ts`.
+### 🔹 ETAPA 5.3: Mundo 2 — As Chaves Perdidas
+- **Fatia implementada:** seis fases jogáveis com uma chave vermelha e uma porta vermelha por fase. O gerador/solver estão isolados em `src/world2Maze.ts`; `src/maze.ts` e a progressão do Mundo 1 continuam sendo reutilizados sem alteração de lógica.
+- **Integração:** `src/scenes/GameScene.ts`, `src/scenes/LevelSelectScene.ts`, `src/scenes/game/GameHUD.ts`, `src/scenes/game/GameModals.ts`, `src/save.ts`, `src/worldAccess.ts` e `src/worldConfig.ts`.
+- **Teste local:** `make dev-world2` libera as seis fases em desenvolvimento; vitórias de teste não persistem estrelas, moedas nem progresso.
 
-#### 1. Tipos de Dados em `src/maze.ts`:
+#### 1. Tipos de Dados em `src/world2Maze.ts`:
 ```typescript
 export type KeyColor = 'red' | 'blue' | 'yellow';
 
@@ -318,45 +303,14 @@ export interface KeyItem {
   collected: boolean;
 }
 
-export interface PegasusWingItem {
-  x: number;
-  y: number;
-  collected: boolean;
-}
 ```
 
-#### 2. Regra Crítica de Abertura Bidirecional de Portas:
-```typescript
-public openDoor(door: DoorWall): void {
-  door.isOpen = true;
-  const c1 = this.mazeData.cells[door.y][door.x];
-  c1[door.direction] = false;
-
-  let nx = door.x;
-  let ny = door.y;
-  let oppositeDir: 'top' | 'right' | 'bottom' | 'left' = 'left';
-
-  if (door.direction === 'top') { ny--; oppositeDir = 'bottom'; }
-  else if (door.direction === 'bottom') { ny++; oppositeDir = 'top'; }
-  else if (door.direction === 'left') { nx--; oppositeDir = 'right'; }
-  else if (door.direction === 'right') { nx++; oppositeDir = 'left'; }
-
-  if (ny >= 0 && ny < this.mazeData.rows && nx >= 0 && nx < this.mazeData.cols) {
-    this.mazeData.cells[ny][nx][oppositeDir] = false;
-  }
-}
-```
-
-#### 3. Algoritmo Anti-Softlock & BFS com Chaves (Bitmask):
-- Bitmask: `keysMask` (1 = vermelha, 2 = azul, 4 = amarela).
-- Fila BFS: `[x, y, keysMask, dist]`. Tabela: `visited[y][x][keysMask]`.
-- Se `calculateKeyMazeRoute()` retornar `-1`, a fase é regenerada proceduralmente.
-
-#### 4. Modo Salto da Asa de Pégaso (Ativação Intencional):
-- Ativação via `SPACE`, `E` ou botão `[🪽 Usar Asa]`.
-- Direcional realiza salto através da parede interna (`steps++`, remove 1 asa).
-- Tentativas de salto para fora dos limites do labirinto são rejeitadas sem gastar o item.
-- Pressionar `ESC` cancela o salto sem consumir a asa.
+#### 2. Gargalos Reais, Zonas e Solver
+- Cada porta ocupa uma aresta-ponte real entre células adjacentes; removê-la precisa desconectar a saída da região inicial.
+- Em puzzles sequenciais, a chave de uma porta fica numa zona alcançável depois de abrir apenas as portas anteriores. Em puzzles paralelos, todas as chaves podem ser alcançadas antes das respectivas portas.
+- O solver mantém `keysMask` (chaves carregadas) e `openDoorsMask` (portas já abertas) separadamente. Ao atravessar uma porta fechada com a chave correspondente, consome a chave, marca a porta aberta e conta um movimento; retornar ao local da chave não a concede novamente.
+- A rota ótima `D` é calculada sobre esses estados. Se não existir rota válida, a configuração é rejeitada e gerada novamente.
+- O bypass local de desbloqueio libera o Mundo 2 e as seis fases somente para desenvolvimento; não grava um desbloqueio no save e vitórias nesse modo não persistem progresso.
 
 ---
 
@@ -372,9 +326,9 @@ public openDoor(door: DoorWall): void {
 
 1. **Passo 1 (Áudio Engine):** Criar `src/audio.ts` e ligar os sons de passos, cliques e vitória no jogo.
 2. **Passo 2 (Loja & Cores):** Atualizar `src/save.ts` com skins, temas e relíquias, criar `src/scenes/ShopScene.ts` e renderizar tema/cor no `GameScene.ts`.
-3. **Passo 3 (Mundo 2 - Engine de Chaves & BFS):** Adicionar geração de chaves/portas em `src/maze.ts`, testar com Vitest em `src/maze.test.ts`.
-4. **Passo 4 (Mundo 2 - Gameplay & Inventário):** Renderizar chaves, portas e bolsa no HUD de `GameScene.ts`, habilitar aba do Mundo 2 em `LevelSelectScene.ts`.
-5. **Passo 5 (Asas de Pégaso - Modo Salto Manual):** Implementar ativação manual com Espaço/E, anel de mira e cancelamento com ESC.
+3. **Passo 3 (Mundo 2 - Engine de Chaves & BFS):** Implementado isoladamente em `src/world2Maze.ts`, com testes em `src/world2Maze.test.ts`.
+4. **Passo 4 (Mundo 2 - Gameplay & Inventário):** Implementado para as seis fases iniciais em `GameScene.ts`, HUD/modal e `LevelSelectScene.ts`.
+5. **Passo 5 (Mundo 2 - Expansão):** Introduzir chaves azul/amarela e puzzles sequenciais/paralelos após validar a fatia inicial.
 6. **Passo 6 (Modo Contínuo):** Implementar `ContinuousScene.ts` e liberar botão no `MenuScene.ts`.
 
 ---
@@ -406,7 +360,7 @@ public openDoor(door: DoorWall): void {
 7. Limites de viewport clamp e progressão de passos pós-clamp.
 
 ### 7.3 Roadmap Adicional (Fases 2 a 5)
-- **Fase 2 (Mundo 2 — Chaves, Portas e Asas):** Inserir porta trancada em ponto de gargalo entre 40% e 70% do caminho mínimo BFS e posicionar a chave em um beco acessível antes do gargalo.
+- **Mundo 2 — expansão futura:** Acrescentar chaves azul/amarela e puzzles sequenciais/paralelos nas fases 7–30, mantendo as fases iniciais e o gerador do Mundo 1 protegidos por testes.
 - **Fase 3 (Mundo 3 — Catacumbas & Fog of War):** Raio de visão dinâmico via blend modes ou máscara no Phaser; tochas/luzes que expandem temporariamente a visão; pulso direcional da bússola quando parado por > 1,5 s.
 - **Fase 4 (Mundo 4 — Labirinto Vivo & Perigos):** Paredes móveis e perigos patrulhando (A* ou rotas fixas); integração da Ampulheta para congelar elementos dinâmicos por 5 s.
 - **Fase 5 (Polimento & Performance):** Em grades $33 \times 43$, agrupar renderização das paredes em um único `RenderTexture` para evitar quedas de FPS no WebGL mobile; feedback háptico com `navigator.vibrate`.

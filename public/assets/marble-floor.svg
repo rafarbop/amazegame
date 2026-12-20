@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" fill="#f3f0e9"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M0 42 C64 22 192 62 256 42" stroke="#9a8175" stroke-opacity=".20" stroke-width="9"/>
+    <path d="M0 43 C64 23 192 63 256 43" stroke="#fff" stroke-opacity=".66" stroke-width="2"/>
+    <path d="M0 119 C64 145 192 93 256 119" stroke="#a18b80" stroke-opacity=".18" stroke-width="11"/>
+    <path d="M0 120 C64 146 192 94 256 120" stroke="#fff" stroke-opacity=".58" stroke-width="2"/>
+    <path d="M0 202 C64 181 192 223 256 202" stroke="#9a8175" stroke-opacity=".17" stroke-width="8"/>
+    <path d="M0 203 C64 182 192 224 256 203" stroke="#fff" stroke-opacity=".62" stroke-width="2"/>
+    <path d="M78 0 C98 64 58 192 78 256" stroke="#9a8175" stroke-opacity=".12" stroke-width="7"/>
+    <path d="M79 0 C99 64 59 192 79 256" stroke="#fff" stroke-opacity=".54" stroke-width="1.5"/>
+    <path d="M194 0 C174 64 214 192 194 256" stroke="#a18b80" stroke-opacity=".10" stroke-width="6"/>
+    <path d="M195 0 C175 64 215 192 195 256" stroke="#fff" stroke-opacity=".50" stroke-width="1.5"/>
+    <path d="M24 77 C38 70 49 73 60 85 M165 165 C178 157 190 160 204 171" stroke="#aa9689" stroke-opacity=".18" stroke-width="2"/>
+    <path d="M82 226 C92 218 101 219 111 224 M214 69 C224 63 231 65 239 70" stroke="#fff" stroke-opacity=".72" stroke-width="2"/>
+  </g>
+</svg>

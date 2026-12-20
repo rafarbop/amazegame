@@ -1,14 +1,17 @@
-.PHONY: help install dev build preview test clean
+.PHONY: help install dev dev-world2 build preview test clean
 
 help: ## Exibe a lista de comandos disponíveis
 	@echo "Comandos disponíveis:"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
 install: ## Instala as dependências na pasta local node_modules
 	npm install
 
 dev: ## Inicia o servidor local de desenvolvimento (com hot reload)
 	npm run dev
+
+dev-world2: ## Libera o Mundo 2 somente para testes locais, sem salvar o progresso
+	VITE_UNLOCK_ALL_WORLDS=true npm run dev
 
 build: ## Compila o TypeScript e gera o pacote estático para publicação na pasta dist/
 	npm run build

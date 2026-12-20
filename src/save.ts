@@ -1,3 +1,5 @@
+import { WORLD_LEVEL_COUNTS } from './worldConfig';
+
 const STORAGE_KEY = 'amazegame_save_v1';
 
 export interface SkinItem {
@@ -57,6 +59,7 @@ export interface PlayerSaveData {
   coins: number;
   levels: Record<string, LevelScore>;
   highestUnlockedLevel: number;
+  highestUnlockedLevels: Record<string, number>;
   equippedSkin: string;
   unlockedSkins: string[];
   equippedTheme: string;
@@ -66,20 +69,122 @@ export interface PlayerSaveData {
   continuousBestScore: number;
 }
 
-const DEFAULT_SAVE: PlayerSaveData = {
-  coins: 0,
-  levels: {
-    'w1_l1': { stars: 0, completed: false },
-  },
-  highestUnlockedLevel: 1,
-  equippedSkin: 'cyan',
-  unlockedSkins: ['cyan'],
-  equippedTheme: 'classic',
-  unlockedThemes: ['classic'],
-  inventory: { 'compass': 0, 'extra_wing': 0, 'hourglass': 0 },
-  equippedRelic: null,
-  continuousBestScore: 0,
-};
+function createDefaultSave(): PlayerSaveData {
+  return {
+    coins: 0,
+    levels: {
+      'w1_l1': { stars: 0, completed: false },
+    },
+    highestUnlockedLevel: 1,
+    highestUnlockedLevels: { '1': 1, '2': 1 },
+    equippedSkin: 'cyan',
+    unlockedSkins: ['cyan'],
+    equippedTheme: 'classic',
+    unlockedThemes: ['classic'],
+    inventory: { 'compass': 0, 'extra_wing': 0, 'hourglass': 0 },
+    equippedRelic: null,
+    continuousBestScore: 0,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function nonNegativeInteger(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : fallback;
+}
+
+function normalizeStringArray(value: unknown, requiredValue: string): string[] {
+  const values = Array.isArray(value)
+    ? [...new Set(value.filter((item): item is string => typeof item === 'string'))]
+    : [];
+  if (!values.includes(requiredValue)) values.unshift(requiredValue);
+  return values;
+}
+
+function normalizeLevels(value: unknown, defaults: PlayerSaveData['levels']): PlayerSaveData['levels'] {
+  if (!isRecord(value)) return defaults;
+
+  const levels: PlayerSaveData['levels'] = {};
+  for (const [key, score] of Object.entries(value)) {
+    if (!/^w[1-9]\d*_l[1-9]\d*$/.test(key) || !isRecord(score)) continue;
+    if (typeof score.completed !== 'boolean') continue;
+
+    levels[key] = {
+      stars: typeof score.stars === 'number' && Number.isInteger(score.stars)
+        ? Math.max(0, Math.min(3, score.stars))
+        : 0,
+      completed: score.completed,
+    };
+  }
+  if (!levels.w1_l1) levels.w1_l1 = defaults.w1_l1;
+  return levels;
+}
+
+function normalizeHighestUnlockedLevels(
+  value: unknown,
+  legacyWorld1Level: number
+): Record<string, number> {
+  const highestUnlockedLevels: Record<string, number> = {
+    '1': legacyWorld1Level,
+    '2': 1,
+  };
+  if (!isRecord(value)) return highestUnlockedLevels;
+
+  for (const [world, levelCount] of Object.entries(WORLD_LEVEL_COUNTS)) {
+    highestUnlockedLevels[world] = Math.max(
+      1,
+      Math.min(
+        levelCount,
+        nonNegativeInteger(value[world], highestUnlockedLevels[world])
+      )
+    );
+  }
+  return highestUnlockedLevels;
+}
+
+function normalizeInventory(value: unknown, defaults: PlayerSaveData['inventory']): PlayerSaveData['inventory'] {
+  const inventory = { ...defaults };
+  if (!isRecord(value)) return inventory;
+
+  for (const [key, stock] of Object.entries(value)) {
+    if (typeof stock === 'number' && Number.isSafeInteger(stock) && stock >= 0) {
+      inventory[key] = stock;
+    }
+  }
+  return inventory;
+}
+
+function normalizeSave(value: unknown): PlayerSaveData {
+  const defaults = createDefaultSave();
+  if (!isRecord(value)) return defaults;
+
+  const legacyWorld1Level = Math.max(
+    1,
+    Math.min(30, nonNegativeInteger(value.highestUnlockedLevel, defaults.highestUnlockedLevel))
+  );
+  const highestUnlockedLevels = normalizeHighestUnlockedLevels(
+    value.highestUnlockedLevels,
+    legacyWorld1Level
+  );
+
+  return {
+    coins: nonNegativeInteger(value.coins, defaults.coins),
+    levels: normalizeLevels(value.levels, defaults.levels),
+    highestUnlockedLevel: highestUnlockedLevels['1'],
+    highestUnlockedLevels,
+    equippedSkin: typeof value.equippedSkin === 'string' ? value.equippedSkin : defaults.equippedSkin,
+    unlockedSkins: normalizeStringArray(value.unlockedSkins, defaults.equippedSkin),
+    equippedTheme: typeof value.equippedTheme === 'string' ? value.equippedTheme : defaults.equippedTheme,
+    unlockedThemes: normalizeStringArray(value.unlockedThemes, defaults.equippedTheme),
+    inventory: normalizeInventory(value.inventory, defaults.inventory),
+    equippedRelic: typeof value.equippedRelic === 'string' ? value.equippedRelic : null,
+    continuousBestScore: nonNegativeInteger(value.continuousBestScore, defaults.continuousBestScore),
+  };
+}
 
 export class SaveManager {
   private static cachedData: PlayerSaveData | null = null;
@@ -90,29 +195,21 @@ export class SaveManager {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        this.cachedData = {
-          ...DEFAULT_SAVE,
-          ...parsed,
-          inventory: { ...DEFAULT_SAVE.inventory, ...(parsed.inventory || {}) },
-          unlockedSkins: Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : DEFAULT_SAVE.unlockedSkins,
-          unlockedThemes: Array.isArray(parsed.unlockedThemes) ? parsed.unlockedThemes : DEFAULT_SAVE.unlockedThemes,
-          levels: parsed.levels || DEFAULT_SAVE.levels,
-        };
-        return this.cachedData!;
+        this.cachedData = normalizeSave(JSON.parse(raw));
+        return this.cachedData;
       }
     } catch {
       // Ignora erro de storage desabilitado
     }
 
-    this.cachedData = { ...DEFAULT_SAVE };
-    return this.cachedData!;
+    this.cachedData = createDefaultSave();
+    return this.cachedData;
   }
 
   public static save(data: PlayerSaveData): void {
-    this.cachedData = data;
+    this.cachedData = normalizeSave(data);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.cachedData));
     } catch {
       // Falha silenciosa se storage cheio
     }
@@ -137,9 +234,14 @@ export class SaveManager {
       completed: true,
     };
 
-    if (world === 1 && level >= data.highestUnlockedLevel && level < 30) {
-      data.highestUnlockedLevel = level + 1;
-      const nextKey = `w1_l${level + 1}`;
+    const levelCount = WORLD_LEVEL_COUNTS[world];
+    const highestUnlockedLevel =
+      data.highestUnlockedLevels[String(world)] ??
+      (world === 1 ? data.highestUnlockedLevel : 1);
+    if (levelCount && level >= highestUnlockedLevel && level < levelCount) {
+      data.highestUnlockedLevels[String(world)] = level + 1;
+      if (world === 1) data.highestUnlockedLevel = level + 1;
+      const nextKey = `w${world}_l${level + 1}`;
       if (!data.levels[nextKey]) {
         data.levels[nextKey] = { stars: 0, completed: false };
       }
@@ -215,6 +317,6 @@ export class SaveManager {
     } catch {
       // Ignora erro
     }
-    this.cachedData = { ...DEFAULT_SAVE, levels: { 'w1_l1': { stars: 0, completed: false } } };
+    this.cachedData = createDefaultSave();
   }
 }
