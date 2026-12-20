@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>A-Maze Game</title>
     <style>
       * {
@@ -41,6 +44,8 @@
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
         touch-action: none;
       }
+
+      /* Aviso para girar celular para landscape */
       #rotate-overlay {
         display: none;
         position: fixed;
@@ -81,10 +86,86 @@
           display: flex;
         }
       }
+
+      /* Botão de tela cheia (apenas dispositivos touch em landscape) */
+      #fullscreen-btn {
+        display: none;
+        position: fixed;
+        top: max(10px, env(safe-area-inset-top));
+        right: max(10px, env(safe-area-inset-right));
+        z-index: 500;
+        background: rgba(30, 41, 59, 0.85);
+        color: #e2e8f0;
+        border: 1.5px solid rgba(56, 178, 172, 0.7);
+        border-radius: 8px;
+        padding: 7px 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        align-items: center;
+        gap: 5px;
+      }
+      #fullscreen-btn:active {
+        background: rgba(56, 178, 172, 0.8);
+      }
+
+      /* D-pad virtual na lateral esquerda (fora do labirinto) */
+      #touch-dpad {
+        display: none;
+        position: fixed;
+        left: max(12px, env(safe-area-inset-left));
+        bottom: max(18px, env(safe-area-inset-bottom));
+        z-index: 400;
+        width: 132px;
+        height: 132px;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 4px;
+        touch-action: none;
+      }
+      #touch-dpad.visible {
+        display: grid;
+      }
+      #touch-dpad button {
+        background: rgba(30, 41, 59, 0.65);
+        color: #e2e8f0;
+        border: 1.5px solid rgba(56, 178, 172, 0.75);
+        border-radius: 10px;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+        cursor: pointer;
+      }
+      #touch-dpad button.active,
+      #touch-dpad button:active {
+        background: rgba(56, 178, 172, 0.8);
+      }
+      #touch-dpad .dpad-up { grid-column: 2; grid-row: 1; }
+      #touch-dpad .dpad-left { grid-column: 1; grid-row: 2; }
+      #touch-dpad .dpad-right { grid-column: 3; grid-row: 2; }
+      #touch-dpad .dpad-down { grid-column: 2; grid-row: 3; }
+
+      @media (orientation: landscape) and (pointer: coarse) {
+        #fullscreen-btn {
+          display: inline-flex;
+        }
+      }
     </style>
   </head>
   <body>
     <div id="game-container"></div>
+
+    <button id="fullscreen-btn" type="button" aria-label="Alternar tela cheia">⛶ Tela Cheia</button>
+
+    <div id="touch-dpad" aria-label="Controles direcionais">
+      <button type="button" class="dpad-up" data-dx="0" data-dy="-1" aria-label="Cima">▲</button>
+      <button type="button" class="dpad-left" data-dx="-1" data-dy="0" aria-label="Esquerda">◀</button>
+      <button type="button" class="dpad-right" data-dx="1" data-dy="0" aria-label="Direita">▶</button>
+      <button type="button" class="dpad-down" data-dx="0" data-dy="1" aria-label="Baixo">▼</button>
+    </div>
+
     <div id="rotate-overlay" aria-live="polite">
       <svg class="phone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <rect x="7" y="2" width="10" height="20" rx="2" ry="2"></rect>
@@ -93,6 +174,38 @@
       <h2>Gire o celular para a horizontal</h2>
       <p>O A-Maze Game foi feito para ser jogado com a tela deitada para oferecer a melhor visualização dos labirintos.</p>
     </div>
+
+    <script>
+      (function () {
+        const fsBtn = document.getElementById('fullscreen-btn');
+        if (!fsBtn) return;
+
+        const isFullscreen = () =>
+          Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
+        const updateLabel = () => {
+          fsBtn.textContent = isFullscreen() ? '🗗 Sair' : '⛶ Tela Cheia';
+        };
+
+        fsBtn.addEventListener('click', () => {
+          const el = document.documentElement;
+          if (!isFullscreen()) {
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (req) {
+              Promise.resolve(req.call(el)).catch(() => {});
+            }
+          } else {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) {
+              Promise.resolve(exit.call(document)).catch(() => {});
+            }
+          }
+        });
+
+        document.addEventListener('fullscreenchange', updateLabel);
+        document.addEventListener('webkitfullscreenchange', updateLabel);
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

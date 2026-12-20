@@ -27,8 +27,10 @@ export class GameScene extends Phaser.Scene {
   private moveDelay: number = 125;
   private hasWon: boolean = false;
   private touchDir = { dx: 0, dy: 0 };
-  private swipeStart: { x: number; y: number } | null = null;
-  private dpadContainer?: Phaser.GameObjects.Container;
+  private swipeDir = { dx: 0, dy: 0 };
+  private swipeOrigin: { x: number; y: number } | null = null;
+  private swipeTouchId: number | null = null;
+  private touchDpadEl: HTMLElement | null = null;
 
   private steps: number = 0;
   private elapsedTime: number = 0;
@@ -55,8 +57,10 @@ export class GameScene extends Phaser.Scene {
     this.canMove = true;
     this.isGameActive = false;
     this.touchDir = { dx: 0, dy: 0 };
-    this.swipeStart = null;
-    this.dpadContainer = undefined;
+    this.swipeDir = { dx: 0, dy: 0 };
+    this.swipeOrigin = null;
+    this.swipeTouchId = null;
+    this.touchDpadEl = null;
     this.steps = 0;
     this.elapsedTime = 0;
 
@@ -148,7 +152,7 @@ export class GameScene extends Phaser.Scene {
       }) as typeof this.wasd;
     }
 
-    this.setupTouchControls(screenWidth, screenHeight);
+    this.setupTouchControls();
 
     GameModals.showReadyModal(this, screenWidth, screenHeight, this.currentLevel, this.mazeData.optimalSteps, () => {
       this.startGameSession();
@@ -260,7 +264,7 @@ export class GameScene extends Phaser.Scene {
 
   private startGameSession() {
     this.isGameActive = true;
-    this.dpadContainer?.setVisible(true);
+    this.setTouchDpadVisible(true);
     this.timerEvent = this.time.addEvent({
       delay: 1000,
       callback: () => {
@@ -279,85 +283,132 @@ export class GameScene extends Phaser.Scene {
     return `${mins < 10 ? `0${mins}` : mins}:${secs < 10 ? `0${secs}` : secs}`;
   }
 
-  private setupTouchControls(screenWidth: number, screenHeight: number) {
-    // Swipe gesture support on the maze area
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, currentlyOver: Phaser.GameObjects.GameObject[]) => {
-      if (!this.isGameActive || this.hasWon) return;
-      if (currentlyOver.length > 0) return;
-      this.swipeStart = { x: pointer.x, y: pointer.y };
-    });
-
-    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      if (!this.swipeStart) return;
-      const start = this.swipeStart;
-      this.swipeStart = null;
-      if (!this.isGameActive || this.hasWon || !this.canMove) return;
-
-      const diffX = pointer.x - start.x;
-      const diffY = pointer.y - start.y;
-      const minSwipe = 24;
-
-      if (Math.abs(diffX) < minSwipe && Math.abs(diffY) < minSwipe) return;
-
-      if (Math.abs(diffX) > Math.abs(diffY)) {
-        this.tryMove(diffX > 0 ? 1 : -1, 0);
-      } else {
-        this.tryMove(0, diffY > 0 ? 1 : -1);
-      }
-    });
-
-    // Virtual D-pad only on touch devices
-    if (!this.sys.game.device.input.touch) return;
-
-    const dpad = this.add.container(0, 0).setDepth(20).setVisible(false);
-    this.dpadContainer = dpad;
-
-    const baseX = screenWidth - 88;
-    const baseY = screenHeight - 88;
-    const offset = 44;
-    const btnSize = 40;
-
-    const buttons: Array<{ label: string; x: number; y: number; dx: number; dy: number }> = [
-      { label: '▲', x: baseX, y: baseY - offset, dx: 0, dy: -1 },
-      { label: '▼', x: baseX, y: baseY + offset, dx: 0, dy: 1 },
-      { label: '◀', x: baseX - offset, y: baseY, dx: -1, dy: 0 },
-      { label: '▶', x: baseX + offset, y: baseY, dx: 1, dy: 0 },
-    ];
-
-    for (const b of buttons) {
-      const bg = this.add
-        .rectangle(b.x, b.y, btnSize, btnSize, 0x1e293b, 0.55)
-        .setStrokeStyle(1.5, 0x38b2ac, 0.7)
-        .setInteractive();
-
-      const label = this.add
-        .text(b.x, b.y, b.label, {
-          fontSize: '18px',
-          color: '#e2e8f0',
-        })
-        .setOrigin(0.5)
-        .setAlpha(0.8);
-
-      dpad.add([bg, label]);
-
-      const press = () => {
-        if (!this.isGameActive || this.hasWon) return;
-        this.touchDir = { dx: b.dx, dy: b.dy };
-        bg.setFillStyle(0x38b2ac, 0.75);
-      };
-
-      const release = () => {
-        if (this.touchDir.dx === b.dx && this.touchDir.dy === b.dy) {
-          this.touchDir = { dx: 0, dy: 0 };
-        }
-        bg.setFillStyle(0x1e293b, 0.55);
-      };
-
-      bg.on('pointerdown', press);
-      bg.on('pointerup', release);
-      bg.on('pointerout', release);
-      bg.on('pointerupoutside', release);
+  private setTouchDpadVisible(visible: boolean) {
+    if (!this.touchDpadEl) return;
+    if (visible && this.sys.game.device.input.touch) {
+      this.touchDpadEl.classList.add('visible');
+    } else {
+      this.touchDpadEl.classList.remove('visible');
     }
+  }
+
+  private setupTouchControls() {
+    const cleanups: Array<() => void> = [];
+
+    // 1. Full-screen touch swipe / drag (works anywhere, including dark side margins)
+    const onTouchStart = (e: TouchEvent) => {
+      if (!this.isGameActive || this.hasWon) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.closest('#touch-dpad') || target.closest('#fullscreen-btn'))) return;
+      if (this.swipeTouchId !== null) return;
+      const touch = e.changedTouches[0];
+      if (!touch) return;
+      this.swipeTouchId = touch.identifier;
+      this.swipeOrigin = { x: touch.clientX, y: touch.clientY };
+      this.swipeDir = { dx: 0, dy: 0 };
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (this.swipeTouchId === null || !this.swipeOrigin) return;
+      if (!this.isGameActive || this.hasWon) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const touch = e.changedTouches[i];
+        if (touch.identifier !== this.swipeTouchId) continue;
+
+        const diffX = touch.clientX - this.swipeOrigin.x;
+        const diffY = touch.clientY - this.swipeOrigin.y;
+        const threshold = 18;
+
+        if (Math.abs(diffX) >= threshold || Math.abs(diffY) >= threshold) {
+          if (Math.abs(diffX) > Math.abs(diffY)) {
+            this.swipeDir = { dx: diffX > 0 ? 1 : -1, dy: 0 };
+          } else {
+            this.swipeDir = { dx: 0, dy: diffY > 0 ? 1 : -1 };
+          }
+          // Re-anchor origin so changing direction mid-drag feels immediate
+          this.swipeOrigin = { x: touch.clientX, y: touch.clientY };
+        }
+        break;
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (this.swipeTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === this.swipeTouchId) {
+          this.swipeTouchId = null;
+          this.swipeOrigin = null;
+          this.swipeDir = { dx: 0, dy: 0 };
+          break;
+        }
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    cleanups.push(() => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+    });
+
+    // 2. HTML Virtual D-pad on the left edge (outside the maze)
+    const dpadEl = document.getElementById('touch-dpad');
+    this.touchDpadEl = dpadEl;
+    if (dpadEl && this.sys.game.device.input.touch) {
+      const buttons = dpadEl.querySelectorAll<HTMLButtonElement>('button[data-dx][data-dy]');
+      buttons.forEach((btn) => {
+        const dx = Number(btn.dataset.dx || 0);
+        const dy = Number(btn.dataset.dy || 0);
+
+        const press = (ev: Event) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (!this.isGameActive || this.hasWon) return;
+          this.touchDir = { dx, dy };
+          btn.classList.add('active');
+        };
+
+        const release = (ev: Event) => {
+          ev.preventDefault();
+          if (this.touchDir.dx === dx && this.touchDir.dy === dy) {
+            this.touchDir = { dx: 0, dy: 0 };
+          }
+          btn.classList.remove('active');
+        };
+
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+        btn.addEventListener('pointerdown', press);
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
+
+        cleanups.push(() => {
+          btn.removeEventListener('touchstart', press);
+          btn.removeEventListener('touchend', release);
+          btn.removeEventListener('touchcancel', release);
+          btn.removeEventListener('pointerdown', press);
+          btn.removeEventListener('pointerup', release);
+          btn.removeEventListener('pointerleave', release);
+          btn.removeEventListener('pointercancel', release);
+          btn.classList.remove('active');
+        });
+      });
+    }
+
+    this.events.once('shutdown', () => {
+      this.touchDir = { dx: 0, dy: 0 };
+      this.swipeDir = { dx: 0, dy: 0 };
+      this.swipeOrigin = null;
+      this.swipeTouchId = null;
+      this.setTouchDpadVisible(false);
+      cleanups.forEach((fn) => fn());
+    });
   }
 
   update() {
@@ -373,6 +424,9 @@ export class GameScene extends Phaser.Scene {
     else if (this.touchDir.dx !== 0 || this.touchDir.dy !== 0) {
       dx = this.touchDir.dx;
       dy = this.touchDir.dy;
+    } else if (this.swipeDir.dx !== 0 || this.swipeDir.dy !== 0) {
+      dx = this.swipeDir.dx;
+      dy = this.swipeDir.dy;
     }
 
     if (dx !== 0 || dy !== 0) {
@@ -431,8 +485,10 @@ export class GameScene extends Phaser.Scene {
     this.hasWon = true;
     this.isGameActive = false;
     this.touchDir = { dx: 0, dy: 0 };
-    this.swipeStart = null;
-    this.dpadContainer?.setVisible(false);
+    this.swipeDir = { dx: 0, dy: 0 };
+    this.swipeOrigin = null;
+    this.swipeTouchId = null;
+    this.setTouchDpadVisible(false);
     if (this.timerEvent) this.timerEvent.destroy();
     SoundManager.playVictory();
 
